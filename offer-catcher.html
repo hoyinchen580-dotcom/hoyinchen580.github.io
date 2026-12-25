@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offer 捕手 - 学生求职匹配智能体</title>
+<link rel="stylesheet" href="https://unpkg.com/tdesign-vue-next@1.10.4/dist/tdesign.min.css">
+<style>
+:root {
+  --primary: #0052D9;
+  --primary-light: #E3EDFF;
+  --purple: #7C4DFF;
+  --purple-light: #EDE7FF;
+  --purple-dark: #5E35B1;
+  --bg: #F5F7FA;
+  --card: #FFFFFF;
+  --text: #1D2129;
+  --text-secondary: #86909C;
+  --border: #E7E7E7;
+  --success: #00A870;
+  --warning: #ED7B2F;
+  --danger: #E34D59;
+  --radius: 12px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg); color: var(--text); line-height:1.6; overflow:hidden; height:100vh;
+}
+#app { height:100vh; display:flex; flex-direction:column; }
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #0052D9 0%, #266FE8 50%, #4D8BF7 100%);
+  color:#fff; padding:0 24px; height:60px; display:flex; align-items:center;
+  justify-content:space-between; flex-shrink:0; z-index:100; box-shadow:0 2px 8px rgba(0,82,217,0.2);
+}
+.header-left { display:flex; align-items:center; gap:12px; }
+.header-logo {
+  font-size:22px; font-weight:800; letter-spacing:1px;
+  background:linear-gradient(135deg,#fff,#E3EDFF); -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; cursor:pointer;
+}
+.header-logo-icon { font-size:28px; }
+.header-nav { display:flex; gap:4px; }
+.header-nav-btn {
+  padding:6px 16px; border-radius:8px; border:none; background:rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.85); cursor:pointer; font-size:14px; transition:all 0.2s;
+  font-family:inherit;
+}
+.header-nav-btn:hover, .header-nav-btn.active { background:rgba(255,255,255,0.22); color:#fff; }
+.header-right { display:flex; align-items:center; gap:16px; }
+.user-badge {
+  display:flex; align-items:center; gap:8px; cursor:pointer;
+  padding:4px 12px; border-radius:20px; background:rgba(255,255,255,0.12); transition:all 0.2s;
+}
+.user-badge:hover { background:rgba(255,255,255,0.22); }
+.user-avatar {
+  width:32px; height:32px; border-radius:50%; background:var(--purple);
+  display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;
+}
+.level-badge {
+  background:linear-gradient(135deg,#FFD700,#FFA000); color:#5D4037; font-weight:700;
+  padding:2px 10px; border-radius:12px; font-size:12px; display:flex; align-items:center; gap:4px;
+}
+
+/* Main Layout */
+.main-container { display:flex; flex:1; overflow:hidden; }
+
+/* Left Panel */
+.left-panel {
+  width:280px; background:var(--card); border-right:1px solid var(--border);
+  display:flex; flex-direction:column; flex-shrink:0; overflow:hidden;
+}
+.left-panel-header {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+  font-weight:700; font-size:15px; color:var(--text); display:flex; align-items:center; gap:8px;
+}
+.left-panel-header .icon { color:var(--purple); font-size:18px; }
+.growth-tree { flex:1; overflow-y:auto; padding:12px; }
+.tree-node { margin-bottom:4px; }
+.tree-node-header {
+  display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:8px;
+  cursor:pointer; transition:all 0.2s; font-size:13px;
+}
+.tree-node-header:hover { background:var(--bg); }
+.tree-node-header .expand-icon { font-size:10px; color:var(--text-secondary); width:14px; transition:transform 0.2s; }
+.tree-node-header .expand-icon.expanded { transform:rotate(90deg); }
+.tree-node-children { padding-left:24px; }
+.skill-item {
+  display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:6px;
+  font-size:12px; cursor:pointer; transition:all 0.2s; margin:2px 0;
+}
+.skill-item:hover { background:var(--bg); }
+.skill-item.acquired { color:var(--text-secondary); }
+.skill-item.acquired .skill-name { text-decoration:line-through; color:#BFBFBF; }
+.skill-item .skill-dot {
+  width:8px; height:8px; border-radius:50%; flex-shrink:0;
+}
+.skill-dot.acquired { background:#BFBFBF; }
+.skill-dot.learning { background:var(--purple); animation:pulse 1.5s infinite; }
+.skill-dot.todo { background:var(--border); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.skill-badge-mini {
+  font-size:10px; padding:1px 6px; border-radius:8px; font-weight:600;
+}
+.skill-badge-mini.acquired { background:#F0F0F0; color:#999; }
+.skill-badge-mini.learning { background:var(--purple-light); color:var(--purple); }
+
+/* Center Panel */
+.center-panel { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+.center-tabs {
+  padding:0 24px; background:var(--card); border-bottom:1px solid var(--border);
+  display:flex; gap:0; flex-shrink:0;
+}
+.center-tab {
+  padding:14px 20px; border:none; background:none; cursor:pointer; font-size:14px;
+  color:var(--text-secondary); border-bottom:2px solid transparent; transition:all 0.2s;
+  font-family:inherit; font-weight:500; white-space:nowrap;
+}
+.center-tab:hover { color:var(--primary); }
+.center-tab.active { color:var(--primary); border-bottom-color:var(--primary); font-weight:600; }
+.center-content { flex:1; overflow-y:auto; padding:24px; }
+
+/* Right Panel */
+.right-panel {
+  width:300px; background:var(--card); border-left:1px solid var(--border);
+  display:flex; flex-direction:column; flex-shrink:0; overflow:hidden;
+}
+.right-panel-inner { flex:1; overflow-y:auto; padding-bottom:8px; }
+.right-panel-section {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+}
+.right-panel-title {
+  font-weight:700; font-size:14px; color:var(--text); margin-bottom:12px;
+  display:flex; align-items:center; gap:6px;
+}
+.right-panel-title .icon { color:var(--purple); }
+.keyword-category { margin-bottom:14px; }
+.keyword-cat-title {
+  font-size:12px; font-weight:600; color:var(--text-secondary); margin-bottom:8px;
+  text-transform:uppercase; letter-spacing:0.5px;
+}
+.keyword-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.keyword-chip {
+  padding:4px 12px; border-radius:16px; font-size:12px; cursor:pointer;
+  border:1px solid var(--border); background:var(--card); transition:all 0.2s;
+  user-select:none;
+}
+.keyword-chip:hover { border-color:var(--purple); color:var(--purple); }
+.keyword-chip.blocked {
+  background:#FFF1F0; border-color:#FFCCC7; color:var(--danger);
+  text-decoration:line-through;
+}
+
+/* Card Styles */
+.card {
+  background:var(--card); border-radius:var(--radius); padding:20px;
+  box-shadow:var(--shadow); margin-bottom:16px;
+}
+.card-title {
+  font-size:16px; font-weight:700; color:var(--text); margin-bottom:16px;
+  display:flex; align-items:center; gap:8px;
+}
+.card-title .icon { color:var(--primary); }
+
+/* CV Tool */
+.cv-editor-area { min-height:300px; }
+.cv-preview {
+  background:#fff; border:1px solid var(--border); border-radius:var(--radius);
+  padding:32px; min-height:400px; line-height:2; font-size:14px;
+}
+.cv-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 24px; }
+.cv-field-label { font-size:12px; font-weight:600; color:var(--text-secondary); display:block; margin-bottom:4px; }
+.cv-form-col { min-width:0; display:flex; flex-direction:column; }
+.chat-panel {
+  border:1px solid var(--border); border-radius:var(--radius); overflow:hidden;
+}
+.chat-messages { padding:16px; max-height:200px; overflow-y:auto; background:#FAFBFC; }
+.chat-msg { margin-bottom:10px; display:flex; gap:8px; font-size:13px; }
+.chat-msg.user { justify-content:flex-end; }
+.chat-msg-bubble {
+  max-width:80%; padding:8px 14px; border-radius:12px; line-height:1.5;
+}
+.chat-msg.assistant .chat-msg-bubble { background:#fff; border:1px solid var(--border); }
+.chat-msg.user .chat-msg-bubble { background:var(--primary); color:#fff; }
+.chat-input-area { display:flex; padding:12px; gap:8px; border-top:1px solid var(--border); }
+
+/* Login / Register Enhancements */
+.pwd-strength-bar { flex:1; height:4px; background:#E8E8E8; border-radius:2px; overflow:hidden; }
+.pwd-strength-fill { height:100%; border-radius:2px; transition:all 0.3s; }
+.login-switch-link { font-size:12px; color:var(--text-secondary); }
+.login-switch-link a { color:var(--primary); text-decoration:none; font-weight:600; }
+.login-switch-link a:hover { text-decoration:underline; }
+
+/* Checkbox Styling */
+input[type="checkbox"] { accent-color:var(--primary); cursor:pointer; width:14px; height:14px; }
+
+/* Optimize Panel */
+.optimize-panel {
+  margin-top:16px; background:var(--card); border-radius:12px; border:1px solid var(--purple); 
+  box-shadow:0 4px 20px rgba(124,77,255,0.1); overflow:hidden;
+}
+.optimize-panel-header {
+  padding:12px 16px; background:linear-gradient(135deg,#F8F5FF,#EDE7FF);
+  border-bottom:1px solid #E8E0FF; font-weight:600; font-size:14px;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.optimize-panel-header .icon { color:var(--purple); }
+.optimize-chat-messages { padding:16px; max-height:300px; overflow-y:auto; background:#FAFBFC; }
+.optimize-chat-input-area { display:flex; padding:12px; gap:8px; border-top:1px solid var(--border); background:#fff; }
+.job-card.optimizing { border-left-color:var(--purple) !important; box-shadow:0 0 0 1px rgba(124,77,255,0.15); }
+
+/* Job Card */
+.job-card {
+  background:var(--card); border-radius:var(--radius); padding:16px 20px;
+  box-shadow:var(--shadow); margin-bottom:12px; cursor:pointer;
+  border-left:4px solid transparent; transition:all 0.25s; display:flex; align-items:center; gap:16px;
+}
+.job-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-2px); }
+.job-card.high-match { border-left-color:var(--success); }
+.job-card.medium-match { border-left-color:var(--warning); }
+.job-card.low-match { border-left-color:var(--text-secondary); }
+.job-card-main { flex:1; }
+.job-card-title { font-weight:600; font-size:15px; margin-bottom:4px; }
+.job-card-company { font-size:13px; color:var(--text-secondary); }
+.job-card-meta { display:flex; gap:12px; margin-top:6px; flex-wrap:wrap; }
+.job-card-tag {
+  font-size:11px; padding:2px 8px; border-radius:4px;
+  background:var(--primary-light); color:var(--primary);
+}
+.job-card-tag.purple { background:var(--purple-light); color:var(--purple); }
+.job-card-match {
+  text-align:center; min-width:64px;
+}
+.match-circle {
+  width:52px; height:52px; border-radius:50%; display:flex; align-items:center;
+  justify-content:center; font-weight:700; font-size:15px;
+}
+.match-circle.high { background:#E8F8F2; color:var(--success); }
+.match-circle.medium { background:#FFF3E8; color:var(--warning); }
+.match-circle.low { background:#F5F5F5; color:var(--text-secondary); }
+.job-card-actions { display:flex; gap:8px; }
+.fav-btn {
+  width:36px; height:36px; border-radius:50%; border:none; cursor:pointer;
+  background:transparent; font-size:18px; transition:all 0.2s; display:flex;
+  align-items:center; justify-content:center;
+}
+.fav-btn:hover { background:var(--bg); }
+.fav-btn.favorited { color:#FF6B6B; }
+
+/* Goal Section */
+.goal-card {
+  background:linear-gradient(135deg,var(--purple-light),#F3EEFF);
+  border-radius:var(--radius); padding:20px; margin-bottom:12px;
+  border:2px solid transparent; transition:all 0.2s;
+}
+.goal-card.selected { border-color:var(--purple); }
+.questionnaire-item {
+  background:var(--card); border-radius:8px; padding:16px; margin-bottom:12px;
+  border:1px solid var(--border);
+}
+
+/* Results */
+.results-hero {
+  background:linear-gradient(135deg,#f0f5ff 0%,#f8f0ff 50%,#f0faf5 100%);
+  border-radius:20px; padding:28px 32px; margin-bottom:24px;
+  display:flex; align-items:center; gap:24px; box-shadow:var(--shadow);
+}
+.results-hero-icon {
+  width:80px; height:80px; border-radius:20px;
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  display:flex; align-items:center; justify-content:center; font-size:40px;
+  box-shadow:0 8px 24px rgba(124,77,255,0.25);
+}
+.results-hero-text h2 { font-size:20px; font-weight:700; margin-bottom:4px; }
+.results-hero-text p { color:var(--text-secondary); font-size:13px; line-height:1.6; }
+.stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+.stat-card {
+  background:var(--card); border-radius:16px; padding:24px 20px;
+  box-shadow:var(--shadow); text-align:center; position:relative; overflow:hidden;
+  transition:all 0.3s; cursor:default;
+}
+.stat-card::before {
+  content:''; position:absolute; top:-30px; right:-30px; width:80px; height:80px;
+  border-radius:50%; opacity:0.08; transition:all 0.3s;
+}
+.stat-card:hover { transform:translateY(-4px); box-shadow:var(--shadow-lg); }
+.stat-card:hover::before { transform:scale(1.3); }
+.stat-card.c1::before { background:var(--primary); }
+.stat-card.c2::before { background:var(--purple); }
+.stat-card.c3::before { background:var(--success); }
+.stat-card.c4::before { background:var(--warning); }
+.stat-card-icon { font-size:28px; margin-bottom:8px; }
+.stat-value {
+  font-size:40px; font-weight:800; line-height:1; margin-bottom:4px;
+}
+.stat-card.c1 .stat-value { background:linear-gradient(135deg,var(--primary),#4D8BF7); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.stat-card.c2 .stat-value { background:linear-gradient(135deg,var(--purple),#B388FF); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.stat-card.c3 .stat-value { background:linear-gradient(135deg,var(--success),#4DD4A0); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.stat-card.c4 .stat-value { background:linear-gradient(135deg,var(--warning),#FFB74D); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+.stat-label { font-size:14px; font-weight:600; color:var(--text); margin-bottom:2px; }
+.stat-sub { font-size:11px; color:var(--text-secondary); }
+.stat-trend { font-size:11px; margin-top:4px; font-weight:600; }
+.stat-trend.up { color:var(--success); }
+.stat-trend.stable { color:var(--warning); }
+
+.chart-two-col { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; }
+.chart-card {
+  background:var(--card); border-radius:var(--radius); padding:24px;
+  box-shadow:var(--shadow);
+}
+.chart-card-title {
+  font-size:15px; font-weight:700; margin-bottom:20px;
+  display:flex; align-items:center; gap:8px;
+}
+.chart-card-title .icon { color:var(--purple); }
+
+.chart-bar-container { margin:10px 0; }
+.chart-bar-label { display:flex; justify-content:space-between; font-size:12px; margin-bottom:5px; }
+.chart-bar-track { height:10px; background:var(--bg); border-radius:5px; overflow:hidden; }
+.chart-bar-fill { height:100%; border-radius:5px; transition:width 1s ease; position:relative; }
+.chart-bar-fill::after {
+  content:''; position:absolute; right:0; top:0; bottom:0; width:6px;
+  background:rgba(255,255,255,0.5); border-radius:0 5px 5px 0;
+}
+.chart-bar-fill.blue { background:linear-gradient(90deg,var(--primary),#4D8BF7); }
+.chart-bar-fill.purple { background:linear-gradient(90deg,var(--purple),#B388FF); }
+.chart-bar-fill.green { background:linear-gradient(90deg,var(--success),#4DD4A0); }
+.chart-bar-fill.orange { background:linear-gradient(90deg,var(--warning),#FFB74D); }
+
+.circle-progress-wrap { display:flex; align-items:center; gap:20px; }
+.circle-progress-svg { flex-shrink:0; }
+.circle-progress-info { flex:1; }
+.circle-progress-value { font-size:22px; font-weight:700; }
+.circle-progress-label { font-size:12px; color:var(--text-secondary); }
+
+.skill-card-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.skill-mini-card {
+  background:var(--card); border-radius:10px; padding:14px 16px;
+  border:1px solid var(--border); transition:all 0.2s;
+}
+.skill-mini-card:hover { border-color:var(--purple); box-shadow:0 2px 8px rgba(124,77,255,0.08); }
+.skill-mini-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.skill-mini-name { font-size:13px; font-weight:600; }
+.skill-mini-pct { font-size:12px; font-weight:700; }
+.skill-mini-bar { height:6px; background:var(--bg); border-radius:3px; overflow:hidden; }
+.skill-mini-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+
+/* Goal selector in left panel */
+.goal-selector { padding:8px 16px; border-bottom:1px solid var(--border); }
+.growth-goal-tag {
+  display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:12px;
+  font-size:11px; cursor:pointer; border:1px solid var(--border); transition:all 0.2s;
+  background:var(--card); margin:2px;
+}
+.growth-goal-tag:hover { border-color:var(--primary); }
+.growth-goal-tag.active { background:var(--primary-light); border-color:var(--primary); color:var(--primary); font-weight:600; }
+.growth-empty { text-align:center; padding:40px 20px; color:var(--text-secondary); font-size:12px; }
+
+/* Badge Showcase */
+.badge-showcase { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+.badge-item {
+  width:56px; height:56px; border-radius:50%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; font-size:10px; font-weight:600;
+  border:3px solid var(--border); background:var(--card); color:var(--text-secondary);
+  transition:all 0.3s;
+}
+.badge-item.earned {
+  border-color:currentColor; background:var(--card);
+}
+.badge-item.earned.lv1 { color:#CD7F32; border-color:#CD7F32; }
+.badge-item.earned.lv2 { color:#C0C0C0; border-color:#C0C0C0; }
+.badge-item.earned.lv3 { color:#FFD700; border-color:#FFD700; }
+.badge-item.earned.lv4 { color:var(--purple); border-color:var(--purple); }
+.badge-item.earned.lv5 { color:#E91E63; border-color:#E91E63; }
+.badge-item .badge-icon { font-size:20px; }
+.badge-item .badge-name { font-size:9px; margin-top:1px; }
+
+/* Modal Overrides */
+.t-dialog { border-radius:16px !important; }
+.t-dialog__header { font-weight:700 !important; font-size:16px !important; }
+.t-dialog__body { max-height:65vh; overflow-y:auto; overflow-x:hidden; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#D0D0D0; border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:#B0B0B0; }
+
+/* Animations */
+@keyframes slideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+.slide-up { animation:slideUp 0.3s ease; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.fade-in { animation:fadeIn 0.3s ease; }
+
+/* Upload Zone */
+.upload-zone {
+  border:2px dashed var(--border); border-radius:var(--radius); padding:40px;
+  text-align:center; cursor:pointer; transition:all 0.2s; color:var(--text-secondary);
+}
+.upload-zone:hover { border-color:var(--primary); color:var(--primary); background:var(--primary-light); }
+.upload-zone .upload-icon { font-size:40px; margin-bottom:8px; }
+
+/* Filter bar */
+.filter-bar { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; align-items:center; }
+.filter-bar .t-select { min-width:140px; }
+
+/* Empty state */
+.empty-state { text-align:center; padding:60px 20px; color:var(--text-secondary); }
+.empty-state .empty-icon { font-size:48px; margin-bottom:12px; color:#D0D0D0; }
+
+/* Responsive */
+@media(max-width:1200px) { .right-panel{width:260px} .left-panel{width:240px} }
+@media(max-width:900px) {
+  .left-panel,.right-panel{display:none} .center-panel{width:100%}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <span class="header-logo-icon">🎯</span>
+      <span class="header-logo">Offer 捕手</span>
+    </div>
+    <div class="header-nav">
+      <button v-for="tab in mainTabs" :key="tab.key" class="header-nav-btn"
+        :class="{active:currentTab===tab.key}" @click="currentTab=tab.key">
+        {{ tab.label }}
+      </button>
+    </div>
+    <div class="header-right">
+      <t-tag theme="warning" variant="light" size="small">💡 预测数据</t-tag>
+      <div v-if="isLoggedIn" class="user-badge" @click="showAccountDialog=true">
+        <div class="user-avatar">{{ user.avatarText }}</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;">{{ user.name }}</div>
+          <div style="font-size:11px;opacity:0.8;">Lv.{{ user.level }}</div>
+        </div>
+      </div>
+      <div v-else class="user-badge" @click="showLoginDialog=true" title="数据仅存储在您当前浏览器中">
+        <div class="user-avatar" style="background:rgba(255,255,255,0.25);">🔒</div>
+        <div>
+          <div style="font-size:13px;font-weight:600;">登录 / 注册</div>
+          <div style="font-size:10px;opacity:0.65;">仅限本机 · 本地存储</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="main-container">
+    <!-- Left Panel - Growth Path -->
+    <aside class="left-panel">
+      <div class="left-panel-header">
+        <span class="icon">🌳</span> 成长路径
+        <t-tag v-if="activeGoalGrowthPath" theme="primary" variant="light" size="small" style="margin-left:auto;">
+          {{ activeGoalAcquired }}/{{ activeGoalTotal }}
+        </t-tag>
+      </div>
+      <!-- Goal selector -->
+      <div v-if="goals.length>0" class="goal-selector">
+        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">选择目标查看对应路径：</div>
+        <span v-for="g in goals" :key="g.id" class="growth-goal-tag"
+          :class="{active:viewingGoalId===g.id}"
+          @click="viewingGoalId=g.id">
+          {{ g.isPrimary ? '⭐' : '' }} {{ g.title }}
+        </span>
+      </div>
+      <div class="growth-tree">
+        <div v-if="!activeGoalGrowthPath" class="growth-empty">
+          <div style="font-size:32px;margin-bottom:8px;">🌱</div>
+          <div>尚无成长路径</div>
+          <div style="margin-top:4px;">设定目标后将自动生成</div>
+        </div>
+        <div v-for="node in activeGoalGrowthPath" :key="node.id" class="tree-node">
+          <div class="tree-node-header" @click="node.expanded=!node.expanded">
+            <span class="expand-icon" :class="{expanded:node.expanded}">▶</span>
+            <span>{{ node.icon }} {{ node.label }}</span>
+            <span style="margin-left:auto;font-size:11px;color:var(--text-secondary);">
+              {{ node.children.filter(c=>c.acquired).length }}/{{ node.children.length }}
+            </span>
+          </div>
+          <div v-show="node.expanded" class="tree-node-children slide-up">
+            <div v-for="skill in node.children" :key="skill.id" class="skill-item"
+              :class="{acquired:skill.acquired}"
+              @click="toggleGoalSkill(skill)">
+              <span class="skill-dot" :class="skill.acquired?'acquired':(skill.learning?'learning':'todo')"></span>
+              <span class="skill-name">{{ skill.name }}</span>
+              <span class="skill-badge-mini" :class="skill.acquired?'acquired':'learning'">
+                {{ skill.acquired ? '已掌握' : '学习中' }}
+              </span>
+            </div>
+          </div>
+        </div>
+        <!-- Certification Check: show when viewing goal's growth path is complete -->
+        <div v-if="viewingGoal && isGrowthPathComplete(viewingGoal) && !certifications.find(c=>c.goalId===viewingGoal.id)" 
+          style="margin-top:12px;text-align:center;">
+          <t-button theme="success" size="small" @click="attemptCertCheck(viewingGoal)">
+            📜 检查技能 · 获取证明
+          </t-button>
+        </div>
+        <div v-else-if="viewingGoal && certifications.find(c=>c.goalId===viewingGoal.id)" 
+          style="margin-top:12px;text-align:center;font-size:12px;color:var(--success);">
+          ✅ 已取得「{{ viewingGoal.title }}」职业技能证明
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Panel -->
+    <main class="center-panel">
+      <!-- Tab Bar -->
+      <div class="center-tabs">
+        <button v-for="tab in centerTabs" :key="tab.key" class="center-tab"
+          :class="{active:activeCenterTab===tab.key}" @click="activeCenterTab=tab.key">
+          {{ tab.icon }} {{ tab.label }}
+        </button>
+      </div>
+      <div class="center-content">
+
+        <!-- CV Tool -->
+        <div v-show="activeCenterTab==='cv-tool'" class="fade-in">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-title"><span class="icon">📝</span> CV 编辑器</div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;">
+              <t-button size="small" variant="outline" @click="cvInputMode='manual'" :theme="cvInputMode==='manual'?'primary':'default'">✍ 手动输入</t-button>
+              <t-button size="small" variant="outline" @click="cvInputMode='upload'" :theme="cvInputMode==='upload'?'primary':'default'">📤 上传识别</t-button>
+            </div>
+            <div v-if="cvInputMode==='manual'">
+              <!-- Basic Info Section -->
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin-bottom:16px;">
+                <div>
+                  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">📛 简历名称 *</div>
+                  <t-input v-model="cvForm.name" placeholder="如：前端开发工程师-张三" />
+                </div>
+                <div>
+                  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">🎯 目标范畴</div>
+                  <t-select v-model="cvForm.target" placeholder="目标范畴" :options="categoryOptions" />
+                </div>
+              </div>
+              <!-- Education Section -->
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--primary);border-bottom:1px solid var(--border);padding-bottom:4px;">
+                🎓 教育背景
+                <t-button size="small" variant="text" theme="primary" @click="addEducationEntry" style="font-size:11px;">+ 添加</t-button>
+              </div>
+              <div v-for="(entry, idx) in cvForm.educationEntries" :key="idx" 
+                style="margin-bottom:10px; padding:10px 12px; background:var(--bg); border-radius:8px; position:relative;">
+                <div style="display:flex;gap:12px;margin-bottom:8px;align-items:flex-end;">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">学历</div>
+                    <t-select v-model="entry.education" placeholder="最高学历" :options="eduOptions" size="small" style="width:100%;" />
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">学校</div>
+                    <t-input v-model="entry.school" placeholder="毕业院校" size="small" style="width:100%;" />
+                  </div>
+                  <t-button size="small" variant="text" theme="danger" @click="removeEducationEntry(idx)" 
+                    :disabled="cvForm.educationEntries.length<=1" style="min-width:28px;flex-shrink:0;">✕</t-button>
+                </div>
+                <div style="display:flex;gap:12px;align-items:flex-end;">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">专业</div>
+                    <t-input v-model="entry.major" placeholder="所学专业" size="small" style="width:100%;" />
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">GPA / 成绩</div>
+                    <t-input v-model="entry.gpa" placeholder="如：3.6/4.0" size="small" style="width:100%;" />
+                  </div>
+                  <div style="width:28px;flex-shrink:0;"></div>
+                </div>
+              </div>
+              <!-- Work Experience Section -->
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--primary);border-bottom:1px solid var(--border);padding-bottom:4px;">💼 工作 / 实习经历</div>
+              <div style="margin-bottom:16px;">
+                <t-textarea v-model="cvForm.workExperience" placeholder="每行一条经历，格式：公司名 | 职位 | 时间 | 职责与成果&#10;例：XX科技公司 | 软件开发实习生 | 2024.6-2024.9 | 优化API响应速度30%" :autosize="{minRows:3,maxRows:6}" />
+              </div>
+              <!-- Projects Section -->
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--primary);border-bottom:1px solid var(--border);padding-bottom:4px;">🚀 项目经历</div>
+              <div style="margin-bottom:16px;">
+                <t-textarea v-model="cvForm.projects" placeholder="每行一个项目，格式：项目名 | 角色 | 技术栈与成果&#10;例：AI代码助手 | 前端开发 | 使用Vue3+TDesign构建智能编程界面" :autosize="{minRows:3,maxRows:6}" />
+              </div>
+              <!-- Skills Section -->
+              <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--primary);border-bottom:1px solid var(--border);padding-bottom:4px;">🛠 技能与证书</div>
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px 16px; margin-bottom:16px;">
+                <div>
+                  <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">核心技能</div>
+                  <t-tag-input v-model="cvForm.skills" placeholder="输入技能后回车添加" allow-input clearable />
+                </div>
+                <div>
+                  <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">语言能力</div>
+                  <t-input v-model="cvForm.languages" placeholder="如：英语CET-6(580)" />
+                </div>
+                <div>
+                  <div style="font-size:11px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">证书 / 资格</div>
+                  <t-input v-model="cvForm.certificates" placeholder="如：CFA Level I" />
+                </div>
+              </div>
+              <!-- Action Buttons -->
+              <div style="display:flex; gap:8px; border-top:1px solid var(--border); padding-top:12px;">
+                <t-button theme="primary" @click="generateCV">✨ 快速填入模板</t-button>
+                <t-button variant="outline" @click="previewCV">👁 预览生成</t-button>
+                <t-button variant="outline" @click="saveCV">💾 保存到库</t-button>
+              </div>
+            </div>
+            <div v-else class="upload-zone" @click="triggerUpload">
+              <div class="upload-icon">📄</div>
+              <div>点击上传简历文件（PDF/Word/TXT）</div>
+              <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">支持自动识别解析</div>
+              <input type="file" ref="fileInput" style="display:none" accept=".pdf,.doc,.docx,.txt" @change="handleFileUpload">
+            </div>
+          </div>
+          <!-- CV Preview Modal -->
+          <t-dialog v-model:visible="showCVPreview" header="CV 预览" width="700px" :footer="false">
+            <div class="cv-preview">
+              <h2 style="text-align:center;margin-bottom:4px;">{{ cvForm.name || '未命名简历' }}</h2>
+              <p style="text-align:center;font-size:12px;color:var(--text-secondary);margin-bottom:16px;">目标方向：{{ cvForm.target || '未设定' }}</p>
+              <hr style="margin-bottom:16px;">
+              <div style="white-space:pre-wrap;font-size:14px;line-height:1.8;">{{ compiledCVContent }}</div>
+            </div>
+            <div style="text-align:right;margin-top:16px;">
+              <t-button theme="primary" @click="downloadCV">📥 下载 PDF</t-button>
+            </div>
+          </t-dialog>
+        </div>
+
+        <!-- CV Library -->
+        <div v-show="activeCenterTab==='cv-library'" class="fade-in">
+          <div class="filter-bar">
+            <t-select v-model="libraryFilter" placeholder="按目标筛选" clearable :options="categoryOptions" style="width:160px;" />
+            <t-input v-model="librarySearch" placeholder="搜索CV名称..." style="width:200px;" />
+            <span style="color:var(--text-secondary);font-size:13px;">共 {{ filteredCVs.length }} 份CV</span>
+            <t-tag v-if="optimizingCV" theme="warning" variant="light" style="margin-left:auto;">
+              🔄 优化中：{{ optimizingCV.name }}
+            </t-tag>
+          </div>
+          <div v-if="filteredCVs.length===0" class="empty-state">
+            <div class="empty-icon">📭</div>
+            <div>暂无保存的CV，去CV工坊创建吧！</div>
+          </div>
+          <div v-for="cv in filteredCVs" :key="cv.id" class="job-card" :class="{optimizing:optimizingCV&&optimizingCV.id===cv.id}">
+            <div class="job-card-main">
+              <div class="job-card-title">{{ cv.name }}</div>
+              <div class="job-card-meta">
+                <t-tag size="small" :theme="getCategoryTheme(cv.target)" variant="light">{{ cv.target }}</t-tag>
+                <t-tag v-for="tag in cv.tags" :key="tag" size="small" variant="outline">{{ tag }}</t-tag>
+                <span style="font-size:11px;color:var(--text-secondary);">{{ cv.createdAt }}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <t-button size="small" variant="outline" @click="editCVTags(cv)">🏷 标签</t-button>
+              <t-button size="small" variant="outline" @click="useCVForSearch(cv)">🔍 匹配</t-button>
+              <t-button size="small" theme="warning" variant="outline" @click="startOptimizeCV(cv)">
+                🤖 {{ optimizingCV?.id===cv.id ? '优化中' : '优化' }}
+              </t-button>
+              <t-button size="small" theme="danger" variant="text" @click="deleteCV(cv.id)">🗑</t-button>
+            </div>
+          </div>
+          <!-- Optimize Chat Panel -->
+          <div v-if="optimizingCV" class="optimize-panel slide-up">
+            <div class="optimize-panel-header">
+              <span><span class="icon">🤖</span> CV 优化助手 — 正在优化「{{ optimizingCV.name }}」</span>
+              <t-tag v-if="optimizationMemo.length > 0" theme="purple" variant="light" size="small">🧠 已记忆 {{ optimizationMemo.length }} 条</t-tag>
+              <span style="margin-left:auto;display:flex;gap:6px;">
+                <t-button size="small" variant="text" @click="optimizeShowDoc">📄 文档</t-button>
+                <t-button size="small" variant="text" @click="optimizeSuggest">💡 建议添加</t-button>
+                <t-button size="small" variant="text" @click="optimizeUploadSite">🌐 上传网站</t-button>
+                <t-button size="small" variant="text" @click="optimizeSupplement">🧠 补充内存</t-button>
+                <t-button size="small" variant="text" theme="success" @click="optimizeGenerate">✨ 生成</t-button>
+                <t-button size="small" variant="text" theme="default" @click="closeOptimization">❌ 结束</t-button>
+              </span>
+            </div>
+            <div class="optimize-chat-messages" ref="optimizeChatRef">
+              <div v-for="(msg,i) in optimizationHistory" :key="i" class="chat-msg" :class="msg.role">
+                <div class="chat-msg-bubble">{{ msg.content }}</div>
+                <div v-if="msg.document" style="margin-top:6px;text-align:right;">
+                  <t-button size="small" variant="outline" theme="primary" @click="previewOptimizedDoc(msg.document)">📄 预览</t-button>
+                  <t-button size="small" variant="outline" @click="downloadOptimizedDoc">📥 下载</t-button>
+                </div>
+              </div>
+            </div>
+            <div class="optimize-chat-input-area">
+              <t-input v-model="optimizationInput" placeholder="与AI对话，描述你想如何优化这份简历..." @enter="sendOptimizeChat" @keydown.enter.prevent="sendOptimizeChat" style="flex:1;" />
+              <t-button theme="primary" @click="sendOptimizeChat">发送</t-button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Job Search -->
+        <div v-show="activeCenterTab==='job-search'" class="fade-in">
+          <div class="filter-bar">
+            <t-select v-model="activeCVForSearchId" placeholder="选择匹配CV..." clearable
+              :options="cvLibrary.map(cv=>({label:cv.name,value:cv.id}))" style="width:160px;"
+              @change="onCVForSearchChange" />
+            <t-select v-model="searchCategory" placeholder="职位范畴" clearable :options="categoryOptions" style="width:140px;" />
+            <t-input v-model="searchKeyword" placeholder="手动搜索职位..." style="width:200px;" @keyup.enter="searchJobs">
+              <template #suffix-icon><span style="cursor:pointer;" @click="searchJobs">🔍</span></template>
+            </t-input>
+            <t-select v-model="sortBy" placeholder="排序" :options="[{label:'匹配度优先',value:'match'},{label:'最新',value:'newest'}]" style="width:140px;" />
+          </div>
+          <div v-if="hiddenCategoryLabels.length>0" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:var(--warning);">
+            🚫 已屏蔽范畴：
+            <t-tag v-for="h in hiddenCategoryLabels" :key="h" size="small" theme="warning" variant="light">{{ h }}</t-tag>
+            <span style="color:var(--text-secondary);margin-left:auto;">已过滤相关职位</span>
+          </div>
+          <div v-if="filteredJobs.length===0" class="empty-state">
+            <div class="empty-icon">🔎</div>
+            <div>暂无匹配职位，请尝试调整筛选条件</div>
+          </div>
+          <div v-for="job in filteredJobs" :key="job.id" class="job-card"
+            :class="{'high-match':job.match>=80,'medium-match':job.match>=60,'low-match':job.match<60}"
+            @click="showJobDetail(job)">
+            <div class="job-card-main">
+              <div class="job-card-title">{{ job.title }}</div>
+              <div class="job-card-company">{{ job.company }} · {{ job.location }}</div>
+              <div class="job-card-meta">
+                <t-tag size="small" :theme="getCategoryTheme(job.category)" variant="light">{{ job.category }}</t-tag>
+                <t-tag v-for="sk in job.skills.slice(0,3)" :key="sk" size="small" variant="outline" class="purple">{{ sk }}</t-tag>
+                <span style="font-size:11px;color:var(--text-secondary);">{{ job.salary }}</span>
+              </div>
+            </div>
+            <div class="job-card-match">
+              <div class="match-circle" :class="activeCVForSearch ? (job.match>=80?'high':(job.match>=60?'medium':'low')) : ''">
+                {{ activeCVForSearch ? job.match+'%' : '—' }}
+              </div>
+              <div style="font-size:10px;color:var(--text-secondary);margin-top:2px;">匹配度</div>
+            </div>
+            <div class="job-card-actions" @click.stop>
+              <button class="fav-btn" :class="{favorited:job.favorited}" @click="toggleFavorite(job)" :title="job.favorited?'取消收藏':'收藏'">
+                {{ job.favorited ? '🏁' : '🚩' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Goals & Questionnaire -->
+        <div v-show="activeCenterTab==='goals'" class="fade-in">
+          <div class="card">
+            <div class="card-title"><span class="icon">🎯</span> 目标职位</div>
+            <div v-if="goals.length===0" class="empty-state" style="padding:30px;">
+              <div class="empty-icon">🎯</div>
+              <div>尚未设定目标</div>
+              <t-button theme="primary" style="margin-top:12px;" @click="autoGenerateQuestionnaire">📋 从收藏自动生成问卷</t-button>
+            </div>
+            <div v-for="goal in goals" :key="goal.id" class="goal-card" :class="{selected:goal.isPrimary}">
+              <div style="display:flex;justify-content:space-between;align-items:start;">
+                <div>
+                  <div style="font-weight:700;font-size:15px;">{{ goal.title }}</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;">{{ goal.company }} · {{ goal.category }}</div>
+                  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+                    <t-tag v-for="sk in goal.requiredSkills" :key="sk" size="small" variant="light">{{ sk }}</t-tag>
+                  </div>
+                </div>
+                <div style="display:flex;gap:4px;">
+                  <t-button size="small" variant="text" :theme="goal.isPrimary?'primary':'default'" @click="setPrimaryGoal(goal.id)">
+                    {{ goal.isPrimary ? '⭐ 主目标' : '设为主目标' }}
+                  </t-button>
+                  <t-button size="small" variant="text" theme="danger" @click="removeGoal(goal.id)">✕</t-button>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:16px;">
+              <t-button variant="outline" @click="autoGenerateQuestionnaire">📋 从收藏生成问卷</t-button>
+            </div>
+          </div>
+          <!-- Questionnaire -->
+          <div v-if="questionnaire.length>0" class="card">
+            <div class="card-title"><span class="icon">📋</span> 智能匹配问卷 <t-tag size="small" theme="primary" variant="light">自动生成</t-tag></div>
+            <div v-for="(q,i) in questionnaire" :key="i" class="questionnaire-item">
+              <div style="font-weight:600;font-size:14px;margin-bottom:8px;">{{ i+1 }}. {{ q.question }}</div>
+              <t-radio-group v-model="q.answer" :options="q.options.map(o=>({label:o,value:o}))" />
+            </div>
+            <t-button theme="primary" @click="submitQuestionnaire" style="margin-top:12px;">✅ 提交问卷 · 智能匹配</t-button>
+          </div>
+
+        </div>
+
+        <!-- Results Showcase -->
+        <div v-show="activeCenterTab==='results'" class="fade-in">
+          <!-- Hero banner -->
+          <div class="results-hero">
+            <div class="results-hero-icon">🏆</div>
+            <div class="results-hero-text">
+              <h2>预测成果仪表盘</h2>
+              <p>基于当前成长路径、CV匹配度及目标进度的综合分析。以下数据为智能预测，随你的学习进度实时更新。</p>
+            </div>
+            <t-tag theme="warning" variant="light" style="align-self:flex-start;">💡 预测数据</t-tag>
+          </div>
+
+          <!-- 4 big stat cards -->
+          <div class="stat-grid">
+            <div class="stat-card c1">
+              <div class="stat-card-icon">📊</div>
+              <div class="stat-value">{{ displayUsageRate }}%</div>
+              <div class="stat-label">平台使用率</div>
+              <div class="stat-sub">{{ usageRateDesc }}</div>
+              <div class="stat-trend" :class="usageRateTrend">{{ usageRateTrendText }}</div>
+            </div>
+            <div class="stat-card c2">
+              <div class="stat-card-icon">🎯</div>
+              <div class="stat-value">{{ displayGoalAchieve }}%</div>
+              <div class="stat-label">目标达成率</div>
+              <div class="stat-sub">{{ goalAchieveDesc }}</div>
+              <div class="stat-trend" :class="goalAchieveTrend">{{ goalAchieveTrendText }}</div>
+            </div>
+            <div class="stat-card c3">
+              <div class="stat-card-icon">🔍</div>
+              <div class="stat-value">{{ displayMatchAccuracy }}%</div>
+              <div class="stat-label">匹配精准度</div>
+              <div class="stat-sub">{{ matchAccuracyDesc }}</div>
+              <div class="stat-trend" :class="matchAccuracyTrend">{{ matchAccuracyTrendText }}</div>
+            </div>
+            <div class="stat-card c4">
+              <div class="stat-card-icon">💼</div>
+              <div class="stat-value">{{ displayInterviewRate }}%</div>
+              <div class="stat-label">面试邀请率</div>
+              <div class="stat-sub">{{ interviewRateDesc }}</div>
+              <div class="stat-trend" :class="interviewRateTrend">{{ interviewRateTrendText }}</div>
+            </div>
+          </div>
+
+          <!-- Two column charts -->
+          <div class="chart-two-col">
+            <!-- Category Performance -->
+            <div class="chart-card">
+              <div class="chart-card-title"><span class="icon">📈</span> 各范畴匹配表现</div>
+              <div v-for="cat in categoryPerformance" :key="cat.name" style="margin-bottom:16px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <div style="font-size:22px;">{{ cat.icon }}</div>
+                  <div style="flex:1;">
+                    <div class="chart-bar-label">
+                      <span style="font-weight:500;">{{ cat.name }}</span>
+                      <span style="font-weight:700;">{{ cat.value }}%</span>
+                    </div>
+                    <div class="chart-bar-track">
+                      <div class="chart-bar-fill" :class="cat.color" :style="{width:(animateCharts?cat.value:0)+'%'}"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Circular Progress Overview -->
+            <div class="chart-card">
+              <div class="chart-card-title"><span class="icon">🎯</span> 综合评分概览</div>
+              <div style="display:flex;flex-direction:column;gap:20px;">
+                <div class="circle-progress-wrap" v-for="cp in circleProgressData" :key="cp.label">
+                  <svg class="circle-progress-svg" width="60" height="60" viewBox="0 0 60 60">
+                    <circle cx="30" cy="30" r="26" fill="none" stroke="var(--bg)" stroke-width="5"/>
+                    <circle cx="30" cy="30" r="26" fill="none" :stroke="cp.stroke" stroke-width="5"
+                      stroke-linecap="round" :stroke-dasharray="163.36"
+                      :stroke-dashoffset="animateCharts?(163.36*(1-cp.value/100)):163.36"
+                      transform="rotate(-90 30 30)" style="transition:stroke-dashoffset 1.5s ease;"/>
+                    <text x="30" y="34" text-anchor="middle" font-size="14" font-weight="700" fill="var(--text)">{{ cp.value }}%</text>
+                  </svg>
+                  <div class="circle-progress-info">
+                    <div class="circle-progress-value">{{ cp.label }}</div>
+                    <div class="circle-progress-label">{{ cp.desc }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skills growth radar -->
+          <div class="chart-card" style="margin-bottom:20px;">
+            <div class="chart-card-title"><span class="icon">🏅</span> 技能成长雷达</div>
+            <div class="skill-card-grid">
+              <div v-for="sk in skillRadar" :key="sk.name" class="skill-mini-card">
+                <div class="skill-mini-header">
+                  <span class="skill-mini-name">{{ sk.icon }} {{ sk.name }}</span>
+                  <span class="skill-mini-pct" :style="{color:sk.stroke||'var(--primary)'}">{{ sk.current }}/{{ sk.target }}</span>
+                </div>
+                <div class="skill-mini-bar">
+                  <div class="skill-mini-fill" :style="{width:(animateCharts?(sk.current/sk.target*100):0)+'%',background:sk.gradient||'linear-gradient(90deg,var(--primary),#4D8BF7)'}"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Right Panel - Keywords -->
+    <aside class="right-panel">
+      <div class="right-panel-inner">
+      <div class="right-panel-section">
+        <div class="right-panel-title"><span class="icon">🔑</span> 关键词目录</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:12px;">点击关键词屏蔽 | 点击标题折叠 | 👁 开关范畴</div>
+        <div v-for="(cat, idx) in keywordCategories" :key="cat.name" class="keyword-category" :style="{opacity:isCategoryHidden(idx)?'0.35':'1'}">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+            <div class="keyword-cat-title" style="cursor:pointer;margin-bottom:0;display:flex;align-items:center;gap:4px;"
+              @click="toggleExpandKeywordCategory(idx)">
+              <span style="font-size:10px;transition:transform 0.2s;display:inline-block;"
+                :style="{transform:isCategoryExpanded(idx)?'rotate(90deg)':'rotate(0deg)'}">▶</span>
+              {{ cat.icon }} {{ cat.name }}
+              <span style="font-size:10px;color:var(--text-secondary);font-weight:400;">({{ cat.keywords.length }})</span>
+            </div>
+            <span @click.stop="toggleHideKeywordCategory(idx)" style="cursor:pointer;font-size:14px;"
+              :title="isCategoryHidden(idx)?'显示此范畴':'屏蔽此范畴'">
+              {{ isCategoryHidden(idx) ? '🚫' : '👁' }}
+            </span>
+          </div>
+          <div v-show="isCategoryExpanded(idx) && !isCategoryHidden(idx)" class="keyword-chips slide-up">
+            <span v-for="kw in cat.keywords" :key="kw" class="keyword-chip"
+              :class="{blocked:blockedKeywords.includes(kw)}"
+              @click="toggleBlockKeyword(kw)">
+              {{ kw }}
+            </span>
+          </div>
+          <div v-if="isCategoryHidden(idx)" style="font-size:11px;color:var(--text-secondary);font-style:italic;padding:4px 0;">
+            此范畴已屏蔽
+          </div>
+        </div>
+      </div>
+      <div class="right-panel-section">
+        <div class="right-panel-title"><span class="icon">⭐</span> 收藏职位 ({{ favorites.length }})</div>
+        <div v-if="favorites.length===0" style="font-size:12px;color:var(--text-secondary);padding:8px 0;">
+          点击职位卡片上的 🚩 图标收藏
+        </div>
+        <div v-for="fav in favorites" :key="fav.id" style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-weight:500;">{{ fav.title }}</div>
+            <div style="font-size:11px;color:var(--text-secondary);">{{ fav.company }} · 匹配{{ fav.match }}%</div>
+          </div>
+          <span style="cursor:pointer;color:var(--danger);font-size:12px;" @click="toggleFavorite(fav)">✕</span>
+        </div>
+      </div>
+      <div class="right-panel-section" style="border-bottom:none;">
+        <div class="right-panel-title"><span class="icon">🏅</span> 等级徽章</div>
+        <div class="badge-showcase">
+          <div v-for="b in userBadges" :key="b.id" class="badge-item" :class="{earned:b.earned,['lv'+b.level]:b.earned}"
+            :title="b.earned ? '✅ '+b.name+'：'+b.desc : '🔒 '+b.name+'：'+b.desc + (b.auto ? '（自动检测）' : '（需手动考核）')">
+            <span class="badge-icon">{{ b.icon }}</span>
+            <span class="badge-name">{{ b.name }}</span>
+          </div>
+        </div>
+        <t-button size="small" variant="outline" block style="margin-top:12px;" @click="showAccountDialog=true">
+          查看等级详情
+        </t-button>
+      </div>
+      </div><!-- end right-panel-inner -->
+    </aside>
+  </div>
+
+  <!-- Job Detail Dialog -->
+  <t-dialog v-model:visible="showJobDetailDialog" :header="selectedJob?.title||'职位详情'" width="620px" :footer="false">
+    <div v-if="selectedJob" style="padding:8px 0;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <div class="match-circle" :class="activeCVForSearch ? (selectedJob.match>=80?'high':(selectedJob.match>=60?'medium':'low')) : ''" style="width:64px;height:64px;font-size:20px;">
+          {{ activeCVForSearch ? selectedJob.match+'%' : '—' }}
+        </div>
+        <div>
+          <div style="font-size:18px;font-weight:700;">{{ selectedJob.title }}</div>
+          <div style="color:var(--text-secondary);">{{ selectedJob.company }} · {{ selectedJob.location }} · {{ selectedJob.salary }}</div>
+        </div>
+      </div>
+      <t-divider />
+      <div style="margin-bottom:12px;">
+        <div style="font-weight:600;margin-bottom:8px;">📋 职位描述</div>
+        <p style="color:var(--text-secondary);line-height:1.8;font-size:14px;">{{ selectedJob.description }}</p>
+      </div>
+      <t-divider />
+      <div style="margin-bottom:12px;">
+        <div style="font-weight:600;margin-bottom:8px;">🛠 所需技能</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <t-tag v-for="sk in selectedJob.skills" :key="sk" :theme="userSkills.includes(sk)?'success':'default'" variant="light">
+            {{ sk }} {{ userSkills.includes(sk) ? '✅' : '' }}
+          </t-tag>
+        </div>
+      </div>
+      <t-divider />
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <t-button variant="outline" @click="toggleFavorite(selectedJob);">
+          {{ selectedJob.favorited ? '⭐ 已收藏' : '🚩 收藏职位' }}
+        </t-button>
+        <t-button theme="primary" @click="setAsGoal(selectedJob)">🎯 设为目标</t-button>
+      </div>
+    </div>
+  </t-dialog>
+
+  <!-- Account Dialog -->
+  <t-dialog v-model:visible="showAccountDialog" header="👤 个人账户" width="520px" :footer="false" attach="body">
+    <div style="padding-right:4px;">
+      <div style="text-align:center;padding:16px 0 12px;">
+        <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--purple));
+          display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;margin:0 auto 12px;
+          box-shadow:0 4px 16px rgba(102,95,235,0.3);">
+          {{ user.avatarText }}
+        </div>
+        <div style="font-size:20px;font-weight:700;">{{ user.name }}</div>
+        <div style="margin-top:12px;">
+          <span class="level-badge" style="font-size:14px;padding:4px 16px;">⭐ Lv.{{ user.level }} {{ user.levelTitle }}</span>
+        </div>
+      </div>
+      <t-divider />
+      <!-- Quick Edit Profile -->
+      <div style="font-weight:600;margin-bottom:10px;">✏️ 编辑资料</div>
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">✏️ 昵称</div>
+        <t-input v-model="editNickname" placeholder="修改昵称" size="small" clearable @blur="saveProfile" />
+      </div>
+      <t-divider />
+      <div style="font-weight:600;margin-bottom:12px;">🏅 职业徽章</div>
+      <div class="badge-showcase" style="justify-content:center;">
+        <div v-for="b in userBadges" :key="b.id" class="badge-item" :class="{earned:b.earned,['lv'+b.level]:b.earned}"
+          style="width:68px;height:68px;" 
+          :title="b.earned ? '✅ '+b.name+'：'+b.desc : '🔒 '+b.name+'：'+b.desc + (b.auto ? '（自动检测）' : '（需手动考核）')"
+          @click="(!b.earned && !b.auto) ? attemptBadgeExam(b) : null">
+          <span class="badge-icon" style="font-size:24px;">{{ b.icon }}</span>
+          <span class="badge-name">{{ b.name }}</span>
+          <span v-if="!b.earned" style="font-size:8px;color:var(--text-secondary);">{{ b.auto ? '🔒' : '🔓' }}</span>
+        </div>
+      </div>
+      <template v-if="certifications.length>0">
+        <t-divider />
+        <div style="font-weight:600;margin-bottom:12px;">📜 职业技能证明</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div v-for="cert in certifications" :key="cert.id" style="display:flex;align-items:center;gap:10px;
+            padding:8px 12px;background:var(--bg);border-radius:10px;border-left:3px solid var(--success);">
+            <span style="font-size:24px;">{{ cert.icon }}</span>
+            <div style="flex:1;min-width:0;">
+              <div style="font-weight:600;font-size:13px;">{{ cert.goalTitle }}</div>
+              <div style="font-size:11px;color:var(--text-secondary);">{{ cert.company }} · 获得于 {{ cert.earnedDate }}</div>
+            </div>
+            <span style="font-size:11px;color:var(--success);font-weight:600;">✅ 已验证</span>
+          </div>
+        </div>
+      </template>
+      <t-divider />
+      <div style="font-weight:600;margin-bottom:8px;">📊 账户统计</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div>📅 注册日期: {{ user.joinDate }}</div>
+        <div>📝 CV数量: {{ cvLibrary.length }}</div>
+        <div>⭐ 收藏职位: {{ favorites.length }}</div>
+        <div>🎯 设定目标: {{ goals.length }}</div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;">
+        <div style="font-size:11px;color:var(--text-secondary);">
+          🕐 最后登录：{{ user.lastLogin || '首次登录' }}<br/>
+          📅 注册时间：{{ user.joinDate }}
+        </div>
+        <t-popconfirm content="确定要退出登录吗？" @confirm="logout">
+          <t-button variant="text" theme="danger">🚪 退出登录</t-button>
+        </t-popconfirm>
+      </div>
+    </div>
+  </t-dialog>
+
+  <!-- Login / Register Dialog -->
+  <t-dialog v-model:visible="showLoginDialog" :header="loginMode==='login'?'🔑 登录':'📝 创建账号'" width="440px" :footer="false" attach="body" @close="resetLoginForm">
+    <div style="padding:8px 0;">
+      <div style="background:linear-gradient(135deg,#F0F5FF,#F9F0FF);border:1px solid #D6E4FF;border-radius:10px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:20px;">💻</span>
+        <div>
+          <div style="font-size:13px;font-weight:600;color:var(--text);">💻 本地存储 · 账号隔离</div>
+          <div style="font-size:11px;color:var(--text-secondary);">数据完全存储在本机浏览器中，每个账号数据独立互不干扰</div>
+        </div>
+      </div>
+      <t-tabs v-model="loginMode" @change="resetLoginForm">
+        <t-tab-panel value="login" label="🔑 登录">
+          <!-- Username -->
+          <div style="margin-bottom:14px;margin-top:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">👤 用户名</div>
+            <t-input v-model="loginUsername" placeholder="请输入用户名" size="large" clearable 
+              :status="loginFieldStatus.username" @blur="validateUsername" />
+          </div>
+          <!-- Password -->
+          <div style="margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">🔒 密码</div>
+            <t-input v-model="loginPassword" type="password" placeholder="请输入密码" size="large" @keyup.enter="handleLogin" />
+          </div>
+          <!-- Remember Me + Auto Login -->
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary);cursor:pointer;user-select:none;">
+              <input type="checkbox" v-model="rememberMe" style="accent-color:var(--primary);cursor:pointer;" />
+              记住我（30天内免登录）
+            </label>
+            <span v-if="!loginError" style="font-size:12px;color:var(--text-secondary);">
+              切换至 <a href="javascript:void(0)" @click="loginMode='register';resetLoginForm()" style="color:var(--primary);">注册</a>
+            </span>
+          </div>
+          <!-- Submit -->
+          <t-button theme="primary" block size="large" @click="handleLogin" :loading="loginLoading">登 录</t-button>
+          <div v-if="loginError" style="margin-top:12px;font-size:13px;color:var(--danger);text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;">
+            ⚠️ {{ loginError }}
+          </div>
+          <div v-if="loginSuccess" style="margin-top:12px;font-size:13px;color:var(--success);text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;">
+            ✅ {{ loginSuccess }}
+          </div>
+        </t-tab-panel>
+        <t-tab-panel value="register" label="📝 注册">
+          <!-- Username -->
+          <div style="margin-bottom:14px;margin-top:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">👤 用户名 <span style="color:var(--text-secondary);font-weight:400;">（3~20位，支持中英文、数字、下划线）</span></div>
+            <t-input v-model="loginUsername" placeholder="输入用户名" size="large" clearable
+              :status="loginFieldStatus.username" @blur="validateUsername" />
+            <div v-if="loginFieldStatus.username==='error'" style="font-size:11px;color:var(--danger);margin-top:2px;">{{ loginUsernameError }}</div>
+          </div>
+          <!-- Password -->
+          <div style="margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">🔒 密码 <span style="color:var(--text-secondary);font-weight:400;">（至少6位）</span></div>
+            <t-input v-model="loginPassword" type="password" placeholder="至少6位密码" size="large" @input="checkPwdStrength" />
+            <!-- Password Strength Bar -->
+            <div v-if="loginPassword.length>0" style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+              <div style="flex:1;height:4px;background:#E8E8E8;border-radius:2px;overflow:hidden;">
+                <div :style="{width:pwdStrength.percent+'%',background:pwdStrength.color,height:'100%',borderRadius:'2px',transition:'all 0.3s'}"></div>
+              </div>
+              <span style="font-size:11px;font-weight:600;" :style="{color:pwdStrength.color}">{{ pwdStrength.label }}</span>
+            </div>
+          </div>
+          <!-- Confirm Password -->
+          <div style="margin-bottom:8px;">
+            <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">🔒 确认密码</div>
+            <t-input v-model="loginPasswordConfirm" type="password" placeholder="再次输入密码" size="large"
+              :status="loginPasswordConfirm && loginPasswordConfirm!==loginPassword?'error':loginPasswordConfirm?'success':'default'" />
+            <div v-if="loginPasswordConfirm && loginPasswordConfirm!==loginPassword" style="font-size:11px;color:var(--danger);margin-top:2px;">两次密码不一致</div>
+          </div>
+          <!-- Switch to login -->
+          <div style="text-align:right;margin-bottom:16px;">
+            <span style="font-size:12px;color:var(--text-secondary);">
+              已有账号？ <a href="javascript:void(0)" @click="loginMode='login';resetLoginForm()" style="color:var(--primary);">去登录</a>
+            </span>
+          </div>
+          <!-- Submit -->
+          <t-button theme="primary" block size="large" @click="handleLogin" :loading="loginLoading" 
+            :disabled="loginPassword.length<6 || loginPassword!==loginPasswordConfirm || loginUsername.trim().length<2">注 册</t-button>
+          <div v-if="loginError" style="margin-top:12px;font-size:13px;color:var(--danger);text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;">
+            ⚠️ {{ loginError }}
+          </div>
+          <div v-if="loginSuccess" style="margin-top:12px;font-size:13px;color:var(--success);text-align:center;display:flex;align-items:center;justify-content:center;gap:4px;">
+            ✅ {{ loginSuccess }}
+          </div>
+        </t-tab-panel>
+      </t-tabs>
+    </div>
+  </t-dialog>
+
+  <!-- Badge Exam Confirmation Dialog -->
+  <t-dialog v-model:visible="showBadgeExam" :header="'徽章考核: '+examBadge?.name" width="420px" @confirm="confirmBadgeExam">
+    <div style="text-align:center;padding:20px;">
+      <div style="font-size:48px;margin-bottom:12px;">{{ examBadge?.icon }}</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:8px;">{{ examBadge?.name }}</div>
+      <p style="color:var(--text-secondary);font-size:14px;">
+        完成相关成长路径后，您有机会获得此徽章。<br>
+        是否确认已完成学习并通过考核？
+      </p>
+      <t-alert theme="warning" message="提示：实际版本将包含正式小测环节" style="margin-top:12px;" />
+    </div>
+  </t-dialog>
+
+  <!-- Certification Check Dialog -->
+  <t-dialog v-model:visible="showCertDialog" header="职业技能证明考核" width="420px" :footer="false" attach="body">
+    <div style="text-align:center;padding:16px 0;">
+      <div style="font-size:48px;margin-bottom:12px;">📜</div>
+      <div style="font-size:16px;font-weight:600;margin-bottom:4px;">{{ certTargetGoal?.title }}</div>
+      <div style="color:var(--text-secondary);font-size:13px;margin-bottom:12px;">{{ certTargetGoal?.company }}</div>
+      <p style="color:var(--text-secondary);font-size:14px;line-height:1.8;">
+        你已完成「{{ certTargetGoal?.title }}」的全部成长路径技能。<br>
+        是否确认已通过职业技能考核？
+      </p>
+      <t-alert theme="warning" message="提示：正式版本将包含实际小测验环节" style="margin-top:12px;margin-bottom:20px;" />
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <t-button variant="outline" @click="showCertDialog=false">取消</t-button>
+        <t-button theme="success" @click="confirmCertCheck">✅ 通过考核，获取证明</t-button>
+      </div>
+    </div>
+  </t-dialog>
+
+  <!-- Edit CV Tags Dialog -->
+  <t-dialog v-model:visible="showTagEdit" header="编辑CV标签" width="420px" @confirm="saveCVTags">
+    <div style="margin-bottom:8px;font-size:12px;color:var(--text-secondary);">
+      💡 输入任意标签后按回车添加，支持自定义新标签
+    </div>
+    <t-tag-input v-model="editingCVTags" placeholder="输入标签后回车添加" allow-input clearable />
+    <div style="margin-top:12px;">
+      <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">快速添加常用标签：</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        <t-tag v-for="pt in presetTags" :key="pt" size="small" variant="outline"
+          style="cursor:pointer;" @click="addPresetTag(pt)">{{ pt }}</t-tag>
+      </div>
+    </div>
+  </t-dialog>
+
+  <!-- Optimized Doc Preview Dialog -->
+  <t-dialog v-model:visible="showOptimizedPreview" header="优化文档预览" width="700px" :footer="false">
+    <div class="cv-preview">
+      <h2 style="text-align:center;margin-bottom:4px;">{{ optimizingCV?.name || '优化版简历' }}</h2>
+      <p style="text-align:center;font-size:12px;color:var(--text-secondary);margin-bottom:16px;">
+        优化方向：{{ optimizingCV?.target || '未设定' }}
+        <span v-if="activeGoalForOptimize" style="color:var(--purple);"> | 🎯 对标目标：{{ activeGoalForOptimize.title }}</span>
+      </p>
+      <hr style="margin-bottom:16px;">
+      <div style="white-space:pre-wrap;font-size:14px;line-height:1.8;">{{ optimizedDocument }}</div>
+    </div>
+    <div style="text-align:right;margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+      <t-button variant="outline" @click="downloadOptimizedDoc">📥 下载 PDF</t-button>
+      <t-button theme="primary" @click="saveOptimizedDoc">💾 保存到库</t-button>
+    </div>
+  </t-dialog>
+
+  <!-- Upload Website Dialog -->
+  <t-dialog v-model:visible="showWebsiteUpload" header="🌐 上传网站链接" width="450px" @confirm="confirmWebsiteUpload">
+    <div style="margin-bottom:8px;font-size:12px;color:var(--text-secondary);">
+      输入目标公司或职位的网站链接，AI将提取关键信息用于优化
+    </div>
+    <t-input v-model="websiteUrl" placeholder="如：https://careers.example.com/job/123" style="margin-bottom:12px;" />
+    <t-textarea v-model="websiteNotes" placeholder="补充说明（可选）..." :autosize="{minRows:2,maxRows:4}" />
+  </t-dialog>
+
+  <!-- Supplement Memory Dialog -->
+  <t-dialog v-model:visible="showSupplement" header="🧠 补充AI记忆" width="450px" @confirm="confirmSupplement">
+    <div style="margin-bottom:8px;font-size:12px;color:var(--text-secondary);">
+      告诉AI更多关于你的背景信息，帮助生成更精准的建议
+    </div>
+    <t-textarea v-model="supplementText" placeholder="如：我大三，没有实习经验，但参加过3个开源项目..." :autosize="{minRows:3,maxRows:6}" />
+  </t-dialog>
+
+  <!-- Toast Message -->
+  <div v-if="toast.show" style="position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:9999;
+    background:#1D2129;color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,0.2);
+    animation:slideUp 0.3s ease;" class="fade-in">
+    {{ toast.message }}
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/tdesign-vue-next@1.10.4/dist/tdesign.min.js"></script>
+<script>
+const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;
+
+const app = createApp({
+  setup() {
+    // ==================== 本地数据存储（账号隔离） ====================
+    const LS = {
+      prefix() {
+        const cu = localStorage.getItem('OC_current_user');
+        return cu ? 'OC_' + cu + '_' : 'OC_anon_';
+      },
+      userKey(username, key) { return 'OC_' + username + '_' + key; },
+      save(key, data) {
+        try { localStorage.setItem(LS.prefix() + key, JSON.stringify(data)); } catch(e) {}
+      },
+      load(key, fallback) {
+        try {
+          const v = localStorage.getItem(LS.prefix() + key);
+          return v ? JSON.parse(v) : (fallback !== undefined ? fallback : null);
+        } catch(e) { return fallback !== undefined ? fallback : null; }
+      },
+      loadUser(username, key, fallback) {
+        try {
+          const v = localStorage.getItem(LS.userKey(username, key));
+          return v ? JSON.parse(v) : (fallback !== undefined ? fallback : null);
+        } catch(e) { return fallback !== undefined ? fallback : null; }
+      },
+      saveUser(username, key, data) {
+        try { localStorage.setItem(LS.userKey(username, key), JSON.stringify(data)); } catch(e) {}
+      },
+      async sha256(str) {
+        const buf = new TextEncoder().encode(str);
+        const hash = await crypto.subtle.digest('SHA-256', buf);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+      },
+      getAccounts() {
+        try { const v = localStorage.getItem('OC_accounts'); return v ? JSON.parse(v) : {}; } catch(e) { return {}; }
+      },
+      saveAccounts(accounts) {
+        try { localStorage.setItem('OC_accounts', JSON.stringify(accounts)); } catch(e) {}
+      },
+      clearCurrentData(username) {
+        const keys = ['profile','cvs','goals','certifications','favorites','goalGrowthPaths'];
+        keys.forEach(k => { try { localStorage.removeItem(LS.userKey(username, k)); } catch(e) {} });
+      }
+    };
+
+    // ---- Navigation ----
+    const mainTabs = [
+      {key:'tools',label:'🛠 工具'},
+      {key:'search',label:'🔍 搜索'},
+      {key:'goals',label:'🎯 目标'},
+      {key:'results',label:'📊 成果'},
+    ];
+    const currentTab = ref('tools');
+    const centerTabs = [
+      {key:'cv-tool',label:'📝 CV 工坊',icon:''},
+      {key:'cv-library',label:'📚 CV 库',icon:''},
+      {key:'job-search',label:'💼 职位搜索',icon:''},
+      {key:'goals',label:'🎯 目标设定',icon:''},
+      {key:'results',label:'📊 成果展示',icon:''},
+    ];
+    const activeCenterTab = ref('cv-tool');
+
+    watch(currentTab, (v) => {
+      if (v==='tools') activeCenterTab.value='cv-tool';
+      else if (v==='search') activeCenterTab.value='job-search';
+      else if (v==='goals') activeCenterTab.value='goals';
+      else if (v==='results') activeCenterTab.value='results';
+    });
+
+    // ---- User Account ----
+    const user = reactive({
+      name:'', avatarText:'', level:1, levelTitle:'新手入门',
+      joinDate:'', lastLogin:'',
+    });
+    const isLoggedIn = ref(false);
+    const editNickname = ref('');
+
+    const userBadges = ref([
+      {id:'b1',icon:'🔰',name:'入门',level:1,earned:true,desc:'注册并开始使用 Offer Catcher',auto:true},
+      {id:'b2',icon:'📝',name:'CV达人',level:1,earned:false,desc:'创建第一份简历',auto:true},
+      {id:'b3',icon:'🔍',name:'搜索者',level:2,earned:false,desc:'收藏感兴趣的职位',auto:true},
+      {id:'b4',icon:'🎯',name:'目标者',level:3,earned:false,desc:'设定明确的求职目标',auto:true},
+      {id:'b5',icon:'⭐',name:'面试王',level:4,earned:false,desc:'通过模拟面试考核',auto:false},
+      {id:'b6',icon:'👑',name:'Offer王',level:5,earned:false,desc:'最终拿到心仪Offer',auto:false},
+    ]);
+    const showAccountDialog = ref(false);
+    const showBadgeExam = ref(false);
+    const examBadge = ref(null);
+    // Certifications
+    const certifications = ref([]); // { id, goalId, goalTitle, company, category, icon, earnedDate }
+    const showCertDialog = ref(false);
+    const certTargetGoal = ref(null);
+    function getCertIcon(category) {
+      const map = { '工程':'💻', '产品':'📱', '数据':'📊', '市场':'📣', '金融':'💰', '人力资源':'👥', '法律':'⚖️', '设计':'🎨' };
+      return map[category] || '📜';
+    }
+    function isGrowthPathComplete(goal) {
+      if (!goal || !goalGrowthPaths[goal.id]) return false;
+      const path = goalGrowthPaths[goal.id];
+      let total = 0, acquired = 0;
+      path.forEach(n => n.children.forEach(c => { total++; if (c.acquired) acquired++; }));
+      return total > 0 && acquired === total;
+    }
+    function attemptCertCheck(goal) {
+      if (certifications.value.find(c => c.goalId === goal.id)) {
+        showToast('⚠️ 该目标已获得证明');
+        return;
+      }
+      certTargetGoal.value = goal;
+      showCertDialog.value = true;
+    }
+    function confirmCertCheck() {
+      const g = certTargetGoal.value;
+      if (!g) return;
+      const certData = {
+        certId: 'cert-' + Date.now(),
+        goalId: g.id, goalTitle: g.title, company: g.company,
+        category: g.category, icon: getCertIcon(g.category),
+        earnedDate: new Date().toISOString().slice(0, 10),
+      };
+      certifications.value.push({ ...certData, id: certData.certId });
+      saveCertLocal();
+      showCertDialog.value = false;
+      showToast('📜 恭喜！获得「'+g.title+'」职业技能证明！💻');
+    }
+
+    // ---- Login / Register (本地账号系统) ----
+    const showLoginDialog = ref(false);
+    const loginMode = ref('login');
+    const loginUsername = ref('');
+    const loginPassword = ref('');
+    const loginPasswordConfirm = ref('');
+    const showPwd = ref(false);
+    const rememberMe = ref(false);
+    const loginLoading = ref(false);
+    const loginError = ref('');
+    const loginSuccess = ref('');
+    const loginUsernameError = ref('');
+    const loginFieldStatus = reactive({ username: 'default' });
+    const pwdStrength = reactive({ percent:0, color:'#E8E8E8', label:'' });
+
+    function validateUsername() {
+      const u = loginUsername.value.trim();
+      loginUsernameError.value = '';
+      loginFieldStatus.username = 'default';
+      if (!u) return;
+      if (u.length < 3) { loginUsernameError.value = '用户名至少3个字符'; loginFieldStatus.username = 'error'; return; }
+      if (u.length > 20) { loginUsernameError.value = '用户名最多20个字符'; loginFieldStatus.username = 'error'; return; }
+      if (!/^[a-zA-Z0-9_\u4e00-\u9fff]+$/.test(u)) { loginUsernameError.value = '支持中英文、数字、下划线'; loginFieldStatus.username = 'error'; return; }
+      if (loginMode.value === 'register') {
+        const accounts = LS.getAccounts();
+        if (accounts[u]) { loginUsernameError.value = '该用户名已被注册'; loginFieldStatus.username = 'error'; return; }
+      }
+    }
+    function checkPwdStrength() {
+      const p = loginPassword.value;
+      if (p.length === 0) { pwdStrength.percent = 0; pwdStrength.color = '#E8E8E8'; pwdStrength.label = ''; return; }
+      let score = 0;
+      if (p.length >= 6) score++;
+      if (p.length >= 8) score++;
+      if (/[a-zA-Z]/.test(p) && /\d/.test(p)) score++;
+      if (/[^a-zA-Z0-9]/.test(p)) score++;
+      if (score <= 1) { pwdStrength.percent = 25; pwdStrength.color = '#E34D59'; pwdStrength.label = '弱'; }
+      else if (score === 2) { pwdStrength.percent = 50; pwdStrength.color = '#ED7B2F'; pwdStrength.label = '一般'; }
+      else if (score === 3) { pwdStrength.percent = 75; pwdStrength.color = '#2BA471'; pwdStrength.label = '较强'; }
+      else { pwdStrength.percent = 100; pwdStrength.color = '#0052D9'; pwdStrength.label = '强'; }
+    }
+    function resetLoginForm() {
+      loginError.value = ''; loginSuccess.value = '';
+      loginUsername.value = ''; loginPassword.value = ''; loginPasswordConfirm.value = '';
+      showPwd.value = false; loginUsernameError.value = '';
+      loginFieldStatus.username = 'default';
+      pwdStrength.percent = 0; pwdStrength.color = '#E8E8E8'; pwdStrength.label = '';
+    }
+
+    async function handleLogin() {
+      loginError.value = ''; loginSuccess.value = '';
+      const u = loginUsername.value.trim();
+      const p = loginPassword.value.trim();
+      if (!u) { loginError.value = '请输入用户名'; return; }
+      if (!p) { loginError.value = '请输入密码'; return; }
+
+      loginLoading.value = true;
+      try {
+        if (loginMode.value === 'register') {
+          if (p.length < 6) { loginError.value = '密码至少6位'; loginLoading.value = false; return; }
+          if (p !== loginPasswordConfirm.value) { loginError.value = '两次密码不一致'; loginLoading.value = false; return; }
+          // 检查用户名是否已存在
+          const accounts = LS.getAccounts();
+          if (accounts[u]) { loginError.value = '该用户名已被注册，请直接登录'; loginLoading.value = false; return; }
+          // 保存账号密码哈希
+          const hash = await LS.sha256(p);
+          accounts[u] = hash;
+          LS.saveAccounts(accounts);
+          // 设置当前用户
+          localStorage.setItem('OC_current_user', u);
+          if (rememberMe.value) localStorage.setItem('OC_remembered', '1');
+          // 创建用户资料
+          initUserProfile();
+          loginSuccess.value = '注册成功！数据仅存储在本机 💻';
+          setTimeout(() => { showLoginDialog.value = false; resetLoginForm(); }, 1200);
+        } else {
+          // 登录：校验密码
+          const accounts = LS.getAccounts();
+          if (!accounts[u]) { loginError.value = '账号不存在，请先注册'; loginLoading.value = false; return; }
+          const hash = await LS.sha256(p);
+          if (accounts[u] !== hash) { loginError.value = '密码错误'; loginLoading.value = false; return; }
+          // 设置当前用户
+          localStorage.setItem('OC_current_user', u);
+          if (rememberMe.value) localStorage.setItem('OC_remembered', '1');
+          // 加载用户数据
+          loadUserProfile();
+          loadAllUserData();
+          loginSuccess.value = '登录成功！数据从本机读取 💻';
+          setTimeout(() => { showLoginDialog.value = false; resetLoginForm(); }, 1000);
+        }
+      } catch(e) {
+        loginError.value = '操作异常：' + (e.message || '未知错误');
+      }
+      loginLoading.value = false;
+    }
+
+    // ---- User Profile (localStorage) ----
+    function initUserProfile() {
+      const today = new Date().toISOString().slice(0,10);
+      const now = new Date().toLocaleString('zh-CN');
+      user.name = loginUsername.value.trim();
+      user.avatarText = user.name.slice(0,1).toUpperCase();
+      user.level = 1; user.levelTitle = '新手入门';
+      user.joinDate = today; user.lastLogin = now;
+      isLoggedIn.value = true;
+      editNickname.value = user.name;
+      const profile = { level: 1, levelTitle: '新手入门', joinDate: today, lastLogin: now, badges: ['b1'], nickname: user.name };
+      LS.save('profile', profile);
+      // 如果是新注册，初始化空数据结构
+      LS.save('cvs', []);
+      LS.save('goals', []);
+      LS.save('certifications', []);
+      LS.save('favorites', []);
+      LS.save('goalGrowthPaths', {});
+    }
+
+    function loadUserProfile() {
+      const profile = LS.load('profile', null);
+      if (profile) {
+        user.name = profile.nickname || loginUsername.value.trim();
+        user.avatarText = user.name.slice(0,1).toUpperCase();
+        editNickname.value = user.name;
+        user.level = profile.level || 1;
+        user.levelTitle = profile.levelTitle || '新手入门';
+        user.joinDate = profile.joinDate || '';
+        user.lastLogin = profile.lastLogin || '';
+        if (profile.badges) {
+          userBadges.value.forEach(b => { b.earned = profile.badges.includes(b.id); });
+        }
+        isLoggedIn.value = true;
+      } else {
+        // 没有 profile 就新建
+        initUserProfile();
+      }
+    }
+
+    function saveUserProfile() {
+      if (!isLoggedIn.value) return;
+      const earnedBadges = userBadges.value.filter(b => b.earned).map(b => b.id);
+      const profileData = {
+        nickname: user.name,
+        level: user.level, levelTitle: user.levelTitle,
+        lastLogin: new Date().toLocaleString('zh-CN'),
+        joinDate: user.joinDate,
+        badges: earnedBadges
+      };
+      LS.save('profile', profileData);
+    }
+
+    function updateLevelTitle() {
+      if (user.level >= 5) user.levelTitle = 'Offer 王者';
+      else if (user.level >= 4) user.levelTitle = '高级猎手';
+      else if (user.level >= 3) user.levelTitle = '中级探索者';
+      else if (user.level >= 2) user.levelTitle = '初级探索者';
+      else user.levelTitle = '新手入门';
+      saveUserProfile();
+    }
+
+    // ---- Cloud Data Load ----
+    function loadAllUserData() {
+      try {
+        // Load CVs
+        const savedCVs = LS.load('cvs', []);
+        if (savedCVs.length > 0) {
+          cvLibrary.value = savedCVs.map(d => ({
+            id: d.cvId, name: d.name, content: d.content, target: d.target,
+            tags: d.tags || [], createdAt: d.createdAt
+          }));
+        }
+        // Load Goals
+        const savedGoals = LS.load('goals', []);
+        if (savedGoals.length > 0) {
+          goals.value = savedGoals.map(d => ({
+            id: d.goalId, jobId: d.jobId, title: d.title, company: d.company,
+            category: d.category, requiredSkills: d.requiredSkills || [],
+            isPrimary: d.isPrimary || false, match: d.match || 0
+          }));
+          // Load growth paths
+          const savedPaths = LS.load('goalGrowthPaths', {});
+          savedGoals.forEach(d => {
+            if (savedPaths[d.goalId]) goalGrowthPaths[d.goalId] = savedPaths[d.goalId];
+            else initGoalGrowthPath(goals.value.find(g => g.id === d.goalId));
+          });
+          if (goals.value.length > 0 && !viewingGoalId.value) viewingGoalId.value = goals.value[0].id;
+        }
+        // Load Certifications
+        const savedCerts = LS.load('certifications', []);
+        if (savedCerts.length > 0) {
+          certifications.value = savedCerts.map(d => ({
+            id: d.certId, goalId: d.goalId, goalTitle: d.goalTitle,
+            company: d.company, category: d.category, icon: d.icon,
+            earnedDate: d.earnedDate
+          }));
+        }
+        // Load Favorites
+        const favIds = LS.load('favorites', []);
+        if (favIds.length > 0) {
+          allJobs.value.forEach(j => { j.favorited = favIds.includes(j.id); });
+        }
+        nextTick(() => checkBadges());
+      } catch(e) { console.warn('Load data error:', e); }
+    }
+
+    function saveFavorites() {
+      if (!isLoggedIn.value) return;
+      try {
+        const favIds = allJobs.value.filter(j => j.favorited).map(j => j.id);
+        LS.save('favorites', favIds);
+      } catch(e) { console.warn('Save favorites error:', e); }
+    }
+
+    function saveCVLocal() {
+      if (!isLoggedIn.value) return;
+      try {
+        const data = cvLibrary.value.map(cv => ({
+          cvId: cv.id, name: cv.name, content: cv.content,
+          target: cv.target, tags: cv.tags, createdAt: cv.createdAt
+        }));
+        LS.save('cvs', data);
+      } catch(e) { console.warn('Save CV error:', e); }
+    }
+
+    function deleteCVLocal(id) {
+      // Handled by saveCVLocal after removal
+    }
+
+    function saveGoalLocal() {
+      if (!isLoggedIn.value) return;
+      try {
+        const data = goals.value.map(g => ({
+          goalId: g.id, jobId: g.jobId, title: g.title, company: g.company,
+          category: g.category, requiredSkills: g.requiredSkills || [],
+          isPrimary: g.isPrimary || false, match: g.match || 0
+        }));
+        LS.save('goals', data);
+        // Also save growth paths
+        const paths = {};
+        Object.keys(goalGrowthPaths).forEach(k => {
+          if (goalGrowthPaths[k]) paths[k] = goalGrowthPaths[k];
+        });
+        LS.save('goalGrowthPaths', paths);
+      } catch(e) { console.warn('Save goal error:', e); }
+    }
+
+    function deleteGoalLocal(id) {
+      // Handled by saveGoalLocal after removal
+    }
+
+    function saveCertLocal() {
+      if (!isLoggedIn.value) return;
+      try {
+        const data = certifications.value.map(c => ({
+          certId: c.id, goalId: c.goalId, goalTitle: c.goalTitle,
+          company: c.company, category: c.category, icon: c.icon,
+          earnedDate: c.earnedDate
+        }));
+        LS.save('certifications', data);
+      } catch(e) { console.warn('Save cert error:', e); }
+    }
+
+    // ---- Session & Logout ----
+    function logout() {
+      showAccountDialog.value = false;
+      // 保存当前数据后再清除
+      if (isLoggedIn.value) {
+        saveUserProfile();
+        saveCVLocal();
+        saveGoalLocal();
+        saveCertLocal();
+        saveFavorites();
+      }
+      // 清除登录状态
+      localStorage.removeItem('OC_current_user');
+      localStorage.removeItem('OC_remembered');
+      isLoggedIn.value = false;
+      user.name = ''; user.avatarText = '';
+      user.level = 1; user.levelTitle = '新手入门'; user.joinDate = ''; user.lastLogin = '';
+      editNickname.value = '';
+      // Clear local state
+      cvLibrary.value = [];
+      goals.value = [];
+      certifications.value = [];
+      allJobs.value.forEach(j => { j.favorited = false; });
+      Object.keys(goalGrowthPaths).forEach(k => delete goalGrowthPaths[k]);
+      showToast('👋 已退出登录，数据已保存到本机');
+    }
+
+    function saveProfile() {
+      if (!isLoggedIn.value) return;
+      const newName = editNickname.value.trim();
+      if (newName && newName !== user.name) {
+        if (newName.length < 2) { showToast('昵称至少2个字符'); return; }
+        user.name = newName;
+        user.avatarText = newName.slice(0,1).toUpperCase();
+      }
+      saveUserProfile();
+      showToast('✅ 资料已保存到本机');
+    }
+
+    // Restore session on load
+    (function restoreSession() {
+      const savedUser = localStorage.getItem('OC_current_user');
+      if (savedUser) {
+        loadUserProfile();
+        loadAllUserData();
+      }
+    })();
+    function checkBadges() {
+      if (!isLoggedIn.value) return;
+      let updated = false;
+      userBadges.value.forEach(b => {
+        if (!b.auto) return;
+        let shouldEarn = false;
+        if (b.id === 'b1') shouldEarn = true;
+        else if (b.id === 'b2') shouldEarn = cvLibrary.value.length > 0;
+        else if (b.id === 'b3') shouldEarn = favorites.value.length > 0;
+        else if (b.id === 'b4') shouldEarn = goals.value.length > 0;
+        if (shouldEarn && !b.earned) { b.earned = true; updated = true; }
+      });
+      const maxEarned = userBadges.value.filter(b => b.earned).reduce((max, b) => Math.max(max, b.level), 0);
+      const newLevel = Math.min(maxEarned + 1, 5);
+      if (newLevel !== user.level) { user.level = newLevel; updated = true; }
+      if (updated) { updateLevelTitle(); saveUserProfile(); }
+    }
+    function attemptBadgeExam(badge) {
+      if (badge.earned) return;
+      if (badge.auto) return; // auto badges can't be manually triggered
+      examBadge.value = badge;
+      showBadgeExam.value = true;
+    }
+    function confirmBadgeExam() {
+      examBadge.value.earned = true;
+      user.level = Math.max(user.level, examBadge.value.level + 1);
+      updateLevelTitle();
+      saveUserProfile();
+      showBadgeExam.value = false;
+      showToast('🎉 恭喜获得「'+examBadge.value.name+'」徽章！等级已提升！💻');
+    }
+
+    // ---- Toast ----
+    const toast = reactive({show:false,message:'',timer:null});
+    function showToast(msg) {
+      toast.message = msg; toast.show = true;
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(()=>{toast.show=false;},2500);
+    }
+
+    // ---- CV Tool ----
+    const cvInputMode = ref('manual');
+    const cvForm = reactive({
+      name:'', target:'工程', educationEntries: [{ education:'本科', school:'', major:'', gpa:'' }],
+      workExperience:'', projects:'', skills:[], languages:'', certificates:'',
+    });
+    const eduOptions = [
+      {label:'博士',value:'博士'},{label:'硕士',value:'硕士'},{label:'本科',value:'本科'},
+      {label:'大专',value:'大专'},{label:'高中/中专',value:'高中/中专'},
+    ];
+    const compilingCV = ref(false);
+    const compiledCVContent = ref(compileCVContent());
+    // Auto-update preview when form changes
+    watch(() => JSON.parse(JSON.stringify(cvForm)), () => {
+      compiledCVContent.value = compileCVContent();
+    }, { deep: true });
+
+    function addEducationEntry() {
+      cvForm.educationEntries.push({ education:'本科', school:'', major:'', gpa:'' });
+    }
+    function removeEducationEntry(idx) {
+      if (cvForm.educationEntries.length > 1) {
+        cvForm.educationEntries.splice(idx, 1);
+      } else {
+        showToast('至少保留一条教育背景');
+      }
+    }
+    function compileCVContent() {
+      const p = cvForm;
+      let txt = '';
+      // Header
+      txt += '━'.repeat(50) + '\n';
+      // Education
+      txt += '【教育背景】\n';
+      const entries = p.educationEntries || [];
+      if (entries.length === 0 || !entries.some(e=>e.school||e.major||e.education)) {
+        txt += '• 待补充\n';
+      } else {
+        entries.forEach(e => {
+          txt += `• ${e.major||'专业未填'} | ${e.education||'学历未填'}${e.school?` | ${e.school}`:''}${e.gpa?` | GPA ${e.gpa}`:''}\n`;
+        });
+      }
+      txt += '\n';
+      // Skills
+      txt += '【专业技能】\n';
+      if (p.skills.length > 0) {
+        txt += '• ' + p.skills.join('、') + '\n';
+      } else {
+        txt += '• 待补充\n';
+      }
+      if (p.languages) txt += `• 语言能力：${p.languages}\n`;
+      if (p.certificates) txt += `• 证书/资格：${p.certificates}\n`;
+      txt += '\n';
+      // Projects
+      txt += '【项目经历】\n';
+      txt += p.projects ? p.projects.split('\n').map(l=>l.trim()?'• '+l.trim():'').join('\n') : '• 待补充\n';
+      txt += '\n';
+      // Work Experience
+      txt += '【工作/实习经历】\n';
+      txt += p.workExperience ? p.workExperience.split('\n').map(l=>l.trim()?'• '+l.trim():'').join('\n') : '• 待补充\n';
+      txt += '\n' + '━'.repeat(50) + '\n';
+      txt += `目标方向：${p.target} | 简历名称：${p.name||'未命名'}`;
+      return txt;
+    }
+    const showCVPreview = ref(false);
+    const fileInput = ref(null);
+    const categoryOptions = [
+      {label:'💻 工程/技术',value:'工程'},
+      {label:'👥 HR/人力资源',value:'HR'},
+      {label:'💰 金融/财经',value:'金融'},
+      {label:'📣 市场/营销',value:'市场'},
+      {label:'🎨 设计/创意',value:'设计'},
+      {label:'📦 运营',value:'运营'},
+      {label:'⚖️ 法律',value:'法律'},
+      {label:'📱 产品',value:'产品'},
+    ];
+
+    // ---- CV Optimize Assistant (in CV Library) ----
+    const optimizingCV = ref(null);
+    const optimizationInput = ref('');
+    const optimizationHistory = ref([]);
+    const optimizationMemo = ref([]); // AI memory items
+    const optimizedDocument = ref('');
+    const showOptimizedPreview = ref(false);
+    const showWebsiteUpload = ref(false);
+    const websiteUrl = ref('');
+    const websiteNotes = ref('');
+    const showSupplement = ref(false);
+    const supplementText = ref('');
+    const optimizeChatRef = ref(null);
+
+    const activeGoalForOptimize = computed(() => {
+      return goals.value.find(g => g.isPrimary) || (goals.value.length > 0 ? goals.value[0] : null);
+    });
+
+    function startOptimizeCV(cv) {
+      if (optimizingCV.value?.id === cv.id) return; // already optimizing
+      optimizingCV.value = cv;
+      optimizationHistory.value = [];
+      optimizationMemo.value = [];
+      optimizedDocument.value = '';
+      const goal = activeGoalForOptimize.value;
+      let intro = `你好！我们来一起优化「${cv.name}」（${cv.target}方向）。`;
+      if (goal) {
+        intro += `\n\n🎯 你当前的主目标是「${goal.title} @ ${goal.company}」，我会参照该目标的要求提出针对性优化建议。`;
+      }
+      intro += '\n\n你可以：\n• 直接聊天告诉我你想怎么改\n• 点击 💡 查看AI自动建议\n• 🌐 上传目标公司网站帮助精准匹配\n• 🧠 补充你的经历记忆让我更了解你\n• 📄 随时查看当前文档\n• ✨ 最终生成优化版CV';
+      optimizationHistory.value.push({role:'assistant',content:intro});
+      nextTick(scrollOptimizeChat);
+    }
+
+    function closeOptimization() {
+      optimizingCV.value = null;
+      optimizationHistory.value = [];
+      optimizationMemo.value = [];
+      optimizedDocument.value = '';
+      optimizationInput.value = '';
+      showToast('✅ 优化会话已结束');
+    }
+
+    function scrollOptimizeChat() {
+      nextTick(() => {
+        const el = optimizeChatRef.value;
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    }
+
+    function sendOptimizeChat() {
+      if (!optimizationInput.value.trim() || !optimizingCV.value) return;
+      const msg = optimizationInput.value;
+      optimizationInput.value = '';
+      optimizationHistory.value.push({role:'user',content:msg});
+      scrollOptimizeChat();
+      // Simulated AI response
+      setTimeout(() => {
+        const cv = optimizingCV.value;
+        const goal = activeGoalForOptimize.value;
+        let reply = '';
+        const lower = msg.toLowerCase();
+        if (lower.includes('技能') || lower.includes('skill')) {
+          reply = `好的，针对「${cv.target}」方向，建议在简历中突出以下技能：\n`;
+          const skillPoolMap = {
+            '工程': ['Docker/K8s容器化','性能优化','CI/CD自动化部署','系统设计能力'],
+            'HR': ['组织诊断','人才盘点','HR数据分析','雇主品牌建设'],
+            '金融': ['财务报表分析','行业研究','风险管理','量化分析'],
+            '市场': ['品牌定位策略','整合营销传播','消费者洞察','ROI分析'],
+            '设计': ['设计系统建设','用户研究方法','交互原型','视觉规范'],
+            '运营': ['增长黑客方法论','用户生命周期管理','精细化运营','数据看板搭建'],
+            '法律': ['法律风险评估','合同谈判技巧','监管政策追踪','诉讼策略'],
+            '产品': ['用户故事地图','MVP验证','需求优先级排序','商业模型分析'],
+          };
+          const skillPool = skillPoolMap[cv.target] || skillPoolMap['工程'];
+          reply += skillPool.map(s=>'• '+s).join('\n');
+          reply += goal ? `\n\n结合目标公司「${goal.company}」-「${goal.title}」，建议优先强化：${goal.requiredSkills.slice(0,3).join('、')}。` : '';
+          if (optimizationMemo.value.length > 0) reply += '\n\n（已结合你的补充记忆信息）';
+        } else if (lower.includes('经验') || lower.includes('经历') || lower.includes('项目')) {
+          reply = `建议将项目/实习经历改为STAR法则描述（情境-任务-行动-结果），例如：\n\n改写前：参与了XX项目\n改写后：在XX项目中承担核心开发角色（S），负责性能优化（T），通过引入缓存方案（A），使API响应时间降低60%（R）\n\n同时建议增加量化成果，HR会在6秒内扫描关键词。`;
+        } else if (lower.includes('格式') || lower.includes('排版')) {
+          reply = `简历排版建议：\n• 保持一页纸以内\n• 使用清晰的分段标题（教育/技能/项目/经历）\n• 关键技能前置，确保HR一眼看到匹配点\n• 使用PDF格式投递，避免排版错乱`;
+        } else {
+          reply = `收到！关于「${msg.slice(0,30)}...」——我建议从以下几个方面优化：\n\n1️⃣ 关键词匹配：确保简历包含目标职位JD中的核心关键词\n2️⃣ 量化成果：用数字说话（提升XX%、节省XX小时）\n3️⃣ 结构清晰：按重要程度排列经历\n\n需要我进一步展开哪个方面？`;
+        }
+        optimizationHistory.value.push({role:'assistant',content:reply});
+        scrollOptimizeChat();
+      }, 800);
+    }
+
+    function optimizeShowDoc() {
+      if (!optimizingCV.value) return;
+      const doc = optimizingCV.value.content || compileCVContent();
+      optimizationHistory.value.push({
+        role:'assistant',
+        content:'📄 当前简历文档：\n\n'+doc.slice(0,500)+(doc.length>500?'\n...（共'+doc.length+'字）':''),
+        document: doc
+      });
+      scrollOptimizeChat();
+    }
+
+    function optimizeSuggest() {
+      if (!optimizingCV.value) return;
+      const cv = optimizingCV.value;
+      const goal = activeGoalForOptimize.value;
+      let suggestions = `💡 针对「${cv.name}」的自动优化建议：\n\n`;
+      if (goal) {
+        suggestions += `🎯 参考目标「${goal.title}@${goal.company}」\n`;
+        if (goal.requiredSkills.length > 0) {
+          const cvTags = new Set(cv.tags||[]);
+          const missing = goal.requiredSkills.filter(s => !cvTags.has(s));
+          if (missing.length > 0) suggestions += `⚠ 缺少关键技能：${missing.join('、')}\n`;
+        }
+      }
+      suggestions += `\n📝 内容建议：\n`;
+      suggestions += `• 增加量化成果：每个项目至少1个数字指标\n`;
+      suggestions += `• 技术栈描述用行业标准术语\n`;
+      suggestions += `• 添加个人简介摘要（2-3句）\n`;
+      suggestions += `• 标注核心技能熟练程度（精通/熟练/了解）\n`;
+      if (goal) suggestions += `• 参考JD用语调整关键词匹配\n`;
+      optimizationHistory.value.push({role:'assistant',content:suggestions});
+      scrollOptimizeChat();
+    }
+
+    function optimizeUploadSite() {
+      websiteUrl.value = '';
+      websiteNotes.value = '';
+      showWebsiteUpload.value = true;
+    }
+
+    function confirmWebsiteUpload() {
+      showWebsiteUpload.value = false;
+      if (!websiteUrl.value.trim()) return;
+      optimizationHistory.value.push({role:'user',content:'🌐 上传网站：'+websiteUrl.value});
+      const goal = activeGoalForOptimize.value;
+      setTimeout(() => {
+        const simulated = `✅ 已分析网站「${websiteUrl.value}」\n\n从目标公司/职位页面提取的关键信息：\n• 公司文化：创新驱动、结果导向\n• 技术要求：${getCategoryTechHint(optimizingCV.value.target)}\n• 加分项：开源贡献、团队协作经验${websiteNotes.value?'\n\n📝 补充说明：'+websiteNotes.value:''}\n\n${
+          goal ? '🎯 已加入对标目标「'+goal.title+'」的匹配考量。' : '💡 建议设定目标以获得更精准的优化建议。'}`;
+        optimizationHistory.value.push({role:'assistant',content:simulated});
+        scrollOptimizeChat();
+      }, 1000);
+    }
+
+    function optimizeSupplement() {
+      supplementText.value = '';
+      showSupplement.value = true;
+    }
+
+    function confirmSupplement() {
+      showSupplement.value = false;
+      if (!supplementText.value.trim()) return;
+      optimizationMemo.value.push(supplementText.value);
+      optimizationHistory.value.push({role:'user',content:'🧠 补充记忆：'+supplementText.value});
+      setTimeout(() => {
+        const reply = `🧠 已记住：「${supplementText.value.slice(0,40)}...」\n\n共存储了 ${optimizationMemo.value.length} 条背景信息。之后的优化建议会结合这些信息生成更个性化的内容。`;
+        optimizationHistory.value.push({role:'assistant',content:reply});
+        scrollOptimizeChat();
+      }, 600);
+    }
+
+    function optimizeGenerate() {
+      if (!optimizingCV.value) return;
+      const cv = optimizingCV.value;
+      const goal = activeGoalForOptimize.value;
+      let doc = `━`.repeat(50)+'\n';
+      doc += `📄 ${cv.name}（AI优化版）\n`;
+      doc += `目标方向：${cv.target}${goal ? ' | 对标：'+goal.title+' @ '+goal.company : ''}\n`;
+      doc += `━`.repeat(50)+'\n\n';
+
+      // Use original content or template
+      const raw = cv.content || compileCVContent();
+      const lines = raw.split('\n');
+      const sections = [];
+      let currentSection = '';
+      for (const line of lines) {
+        if (line.startsWith('【') && line.endsWith('】')) {
+          if (currentSection) sections.push(currentSection);
+          currentSection = line + '\n';
+        } else {
+          currentSection += line.replace('•','✦') + '\n';
+        }
+      }
+      if (currentSection) sections.push(currentSection);
+
+      // Rebuild with enhancements
+      doc += sections.join('\n');
+      doc += '\n';
+      doc += `【AI优化建议（已内嵌至文档）】\n`;
+      doc += `✦ 已优化：关键词密度提升、添加量化指标建议`;
+      if (goal) doc += `\n✦ 已匹配目标「${goal.title}」所需技能：${goal.requiredSkills.join('、')}`;
+      if (optimizationMemo.value.length > 0) {
+        const memos = optimizationMemo.value.join('；');
+        doc += `\n✦ 已结合你的背景信息（${memos.slice(0,60)}...）进行个性化调整`;
+      }
+      doc += `\n✦ 推荐投递方向：${cv.target}范畴高匹配职位`;
+      doc += `\n\n━━━ ${cv.target}方向优化完成 ━━━`;
+
+      optimizedDocument.value = doc;
+      optimizationHistory.value.push({
+        role:'assistant',
+        content:'✨ 优化版简历已生成！点击下方按钮预览或下载。\n\n' + doc.slice(0,300) + '...',
+        document: doc
+      });
+      scrollOptimizeChat();
+      showToast('✨ CV优化版本已生成！');
+    }
+
+    function previewOptimizedDoc(doc) {
+      optimizedDocument.value = doc || optimizedDocument.value;
+      showOptimizedPreview.value = true;
+    }
+
+    function downloadOptimizedDoc() {
+      showToast('📥 模拟下载：优化版CV已保存为PDF格式');
+    }
+
+    function saveOptimizedDoc() {
+      if (!optimizingCV.value || !optimizedDocument.value) return;
+      const cv = optimizingCV.value;
+      cv.content = optimizedDocument.value;
+      cv.createdAt = new Date().toISOString().slice(0,10);
+      const newTags = ['AI优化版'];
+      cv.tags = [...new Set([...cv.tags, ...newTags])];
+      saveCVLocal();
+      showToast('✅ 优化版CV已保存到库！💻');
+      showOptimizedPreview.value = false;
+      refreshGoalGrowthPaths();
+    }
+
+    function generateCV() {
+      if (!cvForm.name) cvForm.name = '我的简历-'+cvForm.target;
+      const templates = {
+        '工程': {
+          educationEntries:[{education:'本科',school:'XX大学',major:'计算机科学与技术',gpa:'3.6/4.0'}],
+          workExperience:'XX科技公司 | 软件开发实习生 | 2024.6-2024.9\n负责微服务架构设计，优化API响应速度30%\n参与核心模块开发，编码通过率95%+',
+          projects:'AI代码助手 | 前端开发 | 使用Vue3+TDesign构建智能编程界面\n校园二手平台 | 全栈开发 | Spring Boot + React，日均活跃用户500+',
+          skills:['Python','Java','JavaScript','React','Vue.js','Docker','Git','SQL'],
+          languages:'英语CET-6(550)、普通话二级甲等',
+          certificates:'软考中级软件设计师',
+        },
+        'HR': {
+          educationEntries:[{education:'本科',school:'XX财经大学',major:'人力资源管理',gpa:'3.8/4.0'}],
+          workExperience:'XX集团 | HR实习生 | 2023.12-2024.3\n协助招聘流程，筛选简历200+份，安排面试50+场\n参与校园招聘项目，覆盖500+应届生',
+          projects:'校园招聘项目 | 协助组织3场宣讲会，到场率提升40%\n员工满意度调研 | 设计问卷并分析200份数据，提出3项改善建议',
+          skills:['招聘全流程管理','人才评估','员工关系','Excel高级应用','数据分析'],
+          languages:'英语CET-6(520)、普通话二级甲等',
+          certificates:'人力资源管理师三级',
+        },
+        '金融': {
+          educationEntries:[{education:'硕士',school:'XX财经大学',major:'金融学',gpa:'3.7/4.0'}],
+          workExperience:'XX证券 | 研究部实习生 | 2024.3-2024.8\n协助撰写3份行业深度报告，覆盖新能源汽车/半导体赛道\n独立完成2家上市公司财务模型搭建',
+          projects:'行业研究报告 | 独立完成50页新能源汽车行业分析报告\n投资模拟大赛 | 团队获区域赛第三名（120+参赛队伍）',
+          skills:['财务分析','估值建模','Bloomberg','Wind','Excel VBA','Python'],
+          languages:'英语IELTS7.0、普通话二级甲等',
+          certificates:'CFA Level I Candidate、基金从业资格证',
+        },
+        '市场': {
+          educationEntries:[{education:'本科',school:'XX传媒大学',major:'市场营销',gpa:'3.5/4.0'}],
+          workExperience:'XX快消公司 | 市场部实习生 | 2024.1-2024.6\n策划并执行3场品牌活动，覆盖10万+用户\n负责社交媒体运营，粉丝增长40%',
+          projects:'品牌推广方案 | 独立完成新品上市全案策划\n校园营销大赛 | 带领5人团队获全国二等奖',
+          skills:['品牌策划','社交媒体运营','数据分析','广告投放','活动策划'],
+          languages:'英语CET-6(560)、普通话一级乙等',
+          certificates:'市场营销师（初级）',
+        },
+        '设计': {
+          educationEntries:[{education:'本科',school:'XX美术学院',major:'视觉传达设计',gpa:'3.4/4.0'}],
+          workExperience:'XX设计公司 | UI设计实习生 | 2024.3-2024.8\n完成8个产品界面设计，用户满意度提升25%\n搭建组件库，设计效率提升40%',
+          projects:'APP Redesign | 主导社交App整体视觉改版\n品牌VI设计 | 为本地餐饮品牌设计全套VI系统',
+          skills:['Figma','Sketch','Adobe PS/AI','UI设计','UX研究','平面设计'],
+          languages:'英语CET-4(500)',
+          certificates:'Adobe认证设计师',
+        },
+        '运营': {
+          educationEntries:[{education:'本科',school:'XX理工大学',major:'电子商务',gpa:'3.3/4.0'}],
+          workExperience:'XX互联网公司 | 运营实习生 | 2024.2-2024.7\n负责用户增长运营，月活跃用户增长30%\n数据分析驱动运营策略，转化率提升15%',
+          projects:'用户增长方案 | 策划裂变活动，3天新增用户5000+\n内容运营 | 运营公众号3个月涨粉2000+',
+          skills:['用户运营','内容运营','数据分析','活动策划','社群运营','A/B测试'],
+          languages:'英语CET-6(500)',
+          certificates:'互联网运营师（初级）',
+        },
+        '法律': {
+          educationEntries:[{education:'硕士',school:'XX政法大学',major:'法学',gpa:'3.6/4.0'}],
+          workExperience:'XX律师事务所 | 实习生 | 2024.1-2024.6\n协助处理3起商事诉讼案件\n独立完成2份法律尽职调查报告',
+          projects:'模拟法庭 | 团队获全国模拟法庭比赛一等奖\n法律援助项目 | 为社区居民提供免费法律咨询服务',
+          skills:['合同法','公司法','法律检索','法律文书','尽职调查','争议解决'],
+          languages:'英语IELTS7.5',
+          certificates:'法律职业资格证（已通过客观题）',
+        },
+        '产品': {
+          educationEntries:[{education:'本科',school:'XX理工大学',major:'信息管理与信息系统',gpa:'3.5/4.0'}],
+          workExperience:'XX科技公司 | 产品实习生 | 2024.3-2024.8\n完成2个功能模块的PRD撰写与迭代\n用户调研20+次，输出5份竞品分析报告',
+          projects:'校园导航小程序 | 从0到1设计并推动上线，月活3000+\n产品分析报告 | 完成微信生态竞品深度分析（50页）',
+          skills:['需求分析','PRD撰写','用户调研','数据分析','原型设计','项目管理'],
+          languages:'英语CET-6(530)',
+          certificates:'NPDP产品经理认证',
+        },
+      };
+      const t = templates[cvForm.target] || templates['工程'];
+      Object.assign(cvForm, t);
+      showToast('✅ 已填入「'+cvForm.target+'」方向范例数据，可自由修改后保存');
+    }
+
+    function previewCV() { 
+      // Force regenerate preview content each time the dialog opens
+      compiledCVContent.value = compileCVContent();
+      showCVPreview.value = true; 
+    }
+    function downloadCV() { showToast('📥 模拟下载：CV已保存为PDF格式'); }
+    function triggerUpload() { fileInput.value?.click(); }
+    function handleFileUpload(e) {
+      const f = e.target.files[0];
+      if (f) {
+        cvForm.name = f.name.replace(/\.[^.]+$/,'');
+        cvForm.educationEntries = [{ education:'本科', school:'（待完善）', major:'（待完善）', gpa:'' }];
+        cvForm.workExperience = '（待从文件中提取）';
+        cvForm.projects = '（待从文件中提取）';
+        cvForm.skills = ['待识别'];
+        cvForm.languages = '';
+        cvForm.certificates = '';
+        showToast('📄 文件「'+f.name+'」已上传，请手动补充结构化字段');
+      }
+    }
+
+    // ---- CV Library ----
+    const cvLibrary = ref([]);
+    const libraryFilter = ref('');
+    const librarySearch = ref('');
+    const filteredCVs = computed(()=>{
+      return cvLibrary.value.filter(cv=>{
+        if (libraryFilter.value && cv.target!==libraryFilter.value) return false;
+        if (librarySearch.value && !cv.name.includes(librarySearch.value) && !cv.tags.some(t=>t.includes(librarySearch.value))) return false;
+        return true;
+      });
+    });
+    const showTagEdit = ref(false);
+    const editingCV = ref(null);
+    const editingCVTags = ref([]);
+
+    function saveCV() {
+      if (!cvForm.name) { showToast('⚠️ 请填写简历名称'); return; }
+      const content = compileCVContent();
+      const exists = cvLibrary.value.find(c=>c.name===cvForm.name);
+      if (exists) {
+        exists.content = content;
+        exists.target = cvForm.target;
+        exists.createdAt = new Date().toISOString().slice(0,10);
+        saveCVLocal();
+        showToast('✅ CV已更新 💻');
+      } else {
+        const autoTags = [cvForm.target, ...(cvForm.skills||[])];
+        if (cvForm.languages) autoTags.push(cvForm.languages.split(/[,，;；、\s]+/)[0]);
+        if (cvForm.certificates) {
+          cvForm.certificates.split(/[,，;；、]/).forEach(c=>{const t=c.trim();if(t.length<20)autoTags.push(t);});
+        }
+        const newCV = {
+          id:'cv'+Date.now(), name:cvForm.name, content:content,
+          target:cvForm.target, tags:[...new Set(autoTags)], createdAt:new Date().toISOString().slice(0,10)
+        };
+        cvLibrary.value.unshift(newCV);
+        saveCVLocal();
+        showToast('✅ CV已保存到库 💻');
+      }
+      refreshGoalGrowthPaths();
+    }
+    function editCVTags(cv) {
+      editingCV.value = cv;
+      editingCVTags.value = [...cv.tags];
+      showTagEdit.value = true;
+    }
+    function saveCVTags() {
+      if (editingCV.value) {
+        editingCV.value.tags = [...editingCVTags.value];
+        saveCVLocal();
+      }
+      showTagEdit.value = false;
+      refreshGoalGrowthPaths();
+      showToast('🏷 标签已更新 💻');
+    }
+    function deleteCV(id) {
+      cvLibrary.value = cvLibrary.value.filter(c=>c.id!==id);
+      saveCVLocal();
+      refreshGoalGrowthPaths();
+      showToast('🗑 CV已删除');
+    }
+
+    // ---- Job Search ----
+    const activeCVForSearchId = ref(null);
+    const activeCVForSearch = computed(() => {
+      if (!activeCVForSearchId.value) return null;
+      return cvLibrary.value.find(cv => cv.id === activeCVForSearchId.value) || null;
+    });
+    const searchCategory = ref('');
+    const searchKeyword = ref('');
+    const sortBy = ref('match');
+    function onCVForSearchChange(val) {
+      if (val && activeCVForSearch.value) {
+        searchCategory.value = activeCVForSearch.value.target;
+      } else if (!val) {
+        searchCategory.value = '';
+      }
+    }
+    const userSkills = computed(() => {
+      if (!activeCVForSearch.value) return [];
+      return activeCVForSearch.value.tags || [];
+    });
+    const allJobs = ref([
+      {id:'j1',title:'前端开发工程师',company:'腾讯科技',category:'工程',skills:['Vue.js','React','TypeScript','CSS','Git'],salary:'15-25K',location:'深圳',description:'负责Web前端开发，参与产品需求讨论，优化用户体验和页面性能。需要熟悉主流前端框架，有良好的代码规范意识。',favorited:false},
+      {id:'j2',title:'Java后端开发',company:'阿里巴巴',category:'工程',skills:['Java','Spring Boot','MySQL','微服务','Docker'],salary:'18-30K',location:'杭州',description:'参与电商平台后端服务开发，负责系统架构设计与性能优化。',favorited:false},
+      {id:'j3',title:'数据分析师',company:'字节跳动',category:'工程',skills:['Python','SQL','Tableau','统计学','数据挖掘'],salary:'14-22K',location:'北京',description:'负责业务数据分析，构建数据模型，为产品决策提供数据支持。',favorited:false},
+      {id:'j4',title:'HR专员',company:'华为技术',category:'HR',skills:['招聘','员工关系','培训','劳动法','HRIS'],salary:'10-16K',location:'深圳',description:'负责招聘流程管理、员工入离职办理、培训活动组织等人力资源全模块工作。',favorited:false},
+      {id:'j5',title:'招聘专员',company:'美团',category:'HR',skills:['招聘','面试技巧','人才测评','雇主品牌'],salary:'11-17K',location:'北京',description:'负责技术岗位招聘，制定招聘策略，拓展招聘渠道，建立人才库。',favorited:false},
+      {id:'j6',title:'培训发展专员',company:'京东集团',category:'HR',skills:['培训体系','课程设计','eLearning','组织发展'],salary:'10-15K',location:'北京',description:'负责员工培训需求分析、课程设计与开发、培训效果评估。',favorited:false},
+      {id:'j7',title:'投资分析师',company:'中金公司',category:'金融',skills:['财务分析','估值建模','行业研究','Bloomberg','CFA'],salary:'20-35K',location:'上海',description:'负责行业研究与公司分析，撰写研究报告，参与投资项目尽职调查。',favorited:false},
+      {id:'j8',title:'风险管理专员',company:'招商银行',category:'金融',skills:['风险模型','Basel','金融工程','Python','SQL'],salary:'16-25K',location:'深圳',description:'负责信用风险、市场风险的监测与评估，构建风险预警模型。',favorited:false},
+      {id:'j9',title:'财务分析师',company:'普华永道',category:'金融',skills:['财务报表','审计','Excel VBA','CPA','IFRS'],salary:'12-20K',location:'上海',description:'参与审计项目，进行财务数据分析，协助编制审计报告。',favorited:false},
+      {id:'j10',title:'AI算法工程师',company:'百度',category:'工程',skills:['Python','PyTorch','NLP','机器学习','深度学习'],salary:'25-40K',location:'北京',description:'负责自然语言处理算法研发，优化模型性能，参与AI产品落地。',favorited:false},
+      {id:'j11',title:'DevOps工程师',company:'网易',category:'工程',skills:['Docker','Kubernetes','Jenkins','Linux','AWS'],salary:'18-28K',location:'杭州',description:'负责CI/CD流水线搭建，容器化部署，基础设施自动化运维。',favorited:false},
+      {id:'j12',title:'薪酬福利专员',company:'比亚迪',category:'HR',skills:['薪酬设计','绩效管理','劳动法','Excel','HR系统'],salary:'9-14K',location:'深圳',description:'负责薪酬核算、绩效方案设计、福利项目管理等。',favorited:false},
+      {id:'j13',title:'量化研究员',company:'幻方量化',category:'金融',skills:['Python','C++','统计学','机器学习','金融工程'],salary:'30-50K',location:'上海',description:'研发量化交易策略，进行回测分析，优化交易模型。',favorited:false},
+      {id:'j14',title:'产品经理',company:'小米科技',category:'工程',skills:['产品设计','用户研究','数据分析','Axure','敏捷开发'],salary:'14-22K',location:'北京',description:'负责产品规划与设计，协调研发、设计资源，推动产品迭代。',favorited:false},
+      {id:'j15',title:'审计助理',company:'德勤',category:'金融',skills:['审计','会计准则','Excel','沟通能力','CPA'],salary:'10-16K',location:'广州',description:'协助审计项目执行，进行风险评估与内部控制测试。',favorited:false},
+      {id:'j16',title:'品牌营销专员',company:'宝洁',category:'市场',skills:['品牌策划','市场调研','广告投放','数据分析','社交媒体'],salary:'12-20K',location:'广州',description:'负责品牌营销策略制定与执行，管理线上线下推广活动。',favorited:false},
+      {id:'j17',title:'数字营销经理',company:'欧莱雅',category:'市场',skills:['社交媒体运营','SEO/SEM','内容营销','PR','KOL营销'],salary:'15-25K',location:'上海',description:'负责品牌数字化营销全案，管理社交媒体矩阵与内容策略。',favorited:false},
+      {id:'j18',title:'UI/UX设计师',company:'字节跳动',category:'设计',skills:['Figma','UI设计','UX研究','交互设计','设计系统'],salary:'16-28K',location:'北京',description:'负责产品界面设计与用户体验优化，参与设计系统建设。',favorited:false},
+      {id:'j19',title:'视觉设计师',company:'阿里巴巴',category:'设计',skills:['平面设计','Adobe PS/AI','品牌设计','C4D','插画'],salary:'14-24K',location:'杭州',description:'负责品牌视觉设计，包括活动海报、H5页面、品牌物料等。',favorited:false},
+      {id:'j20',title:'用户运营专员',company:'美团',category:'运营',skills:['用户运营','数据分析','社群运营','活动策划','用户增长'],salary:'10-18K',location:'北京',description:'负责用户增长与留存策略，通过数据驱动优化运营方案。',favorited:false},
+      {id:'j21',title:'电商运营',company:'京东集团',category:'运营',skills:['电商运营','数据分析','活动策划','转化率优化','商品管理'],salary:'10-16K',location:'北京',description:'负责电商平台店铺运营，包括商品上架、活动策划、数据分析。',favorited:false},
+      {id:'j22',title:'法务专员',company:'华为技术',category:'法律',skills:['合同法','公司法','法律检索','法律英语','合规'],salary:'12-20K',location:'深圳',description:'负责合同审核与起草，参与公司合规管理，处理法律咨询。',favorited:false},
+      {id:'j23',title:'合规助理',company:'蚂蚁集团',category:'法律',skills:['合规','数据合规','法律检索','金融法规','风险管理'],salary:'14-22K',location:'杭州',description:'负责金融合规事务，跟踪监管政策变化，协助合规体系建设。',favorited:false},
+      {id:'j24',title:'产品经理',company:'腾讯科技',category:'产品',skills:['需求分析','PRD撰写','用户调研','数据分析','项目管理'],salary:'16-28K',location:'深圳',description:'负责产品规划与迭代，协调研发资源，推动产品上线与优化。',favorited:false},
+      {id:'j25',title:'产品运营',company:'小红书',category:'产品',skills:['用户增长','数据分析','A/B测试','竞品分析','用户调研'],salary:'14-22K',location:'上海',description:'负责产品运营策略，通过数据分析和用户洞察驱动产品优化。',favorited:false},
+    ]);
+
+    // Dynamic match calculation based on selected CV
+    function calcMatch(jobSkills, userSkillList) {
+      if (!userSkillList || userSkillList.length === 0) return 0;
+      // Case-insensitive match: count how many user skills appear in job skills
+      const matched = jobSkills.filter(js =>
+        userSkillList.some(us => us.toLowerCase() === js.toLowerCase())
+      ).length;
+      return Math.round((matched / jobSkills.length) * 100);
+    }
+
+    const filteredJobs = computed(()=>{
+      const skillList = userSkills.value;
+      let jobs = allJobs.value.map(j => ({
+        ...j,
+        match: calcMatch(j.skills, skillList)
+      }));
+      if (searchCategory.value) jobs = jobs.filter(j=>j.category===searchCategory.value);
+      if (searchKeyword.value) {
+        const kw = searchKeyword.value.toLowerCase();
+        jobs = jobs.filter(j=>j.title.toLowerCase().includes(kw)||j.company.toLowerCase().includes(kw)||j.skills.some(s=>s.toLowerCase().includes(kw)));
+      }
+      // Merge blocked keywords: explicit + all keywords from hidden categories
+      const allBlocked = new Set([...blockedKeywords.value]);
+      const hiddenCats = new Set();
+      hiddenKeywordCategories.value.forEach(idx => {
+        const cat = keywordCategories[idx];
+        if (!cat) return;
+        cat.keywords.forEach(kw => allBlocked.add(kw));
+        // Also block the category itself: map '工程/技术' → '工程'
+        hiddenCats.add(cat.name.split('/')[0]);
+      });
+      // Filter by hidden categories
+      if (hiddenCats.size > 0) {
+        jobs = jobs.filter(j => !hiddenCats.has(j.category));
+      }
+      // Filter blocked keywords (including from hidden categories)
+      if (allBlocked.size > 0) {
+        jobs = jobs.filter(j => !j.skills.some(s => allBlocked.has(s)));
+      }
+      if (sortBy.value==='match') jobs.sort((a,b)=>b.match-a.match);
+      else jobs.sort((a,b)=>b.id.localeCompare(a.id));
+      return jobs;
+    });
+
+    function useCVForSearch(cv) {
+      activeCVForSearchId.value = cv.id;
+      searchCategory.value = cv.target;
+      activeCenterTab.value = 'job-search';
+      // Refresh goal growth paths based on this CV
+      refreshGoalGrowthPaths();
+      showToast('🔍 正在基于「'+cv.name+'」匹配职位，成长路径已同步更新');
+    }
+    function searchJobs() { /* reactive, auto */ }
+
+    // ---- Job Detail ----
+    const showJobDetailDialog = ref(false);
+    const selectedJob = ref(null);
+    function showJobDetail(job) { selectedJob.value = job; showJobDetailDialog.value = true; }
+
+    // ---- Favorites ----
+    const favorites = computed(()=>allJobs.value.filter(j=>j.favorited));
+    function toggleFavorite(job) {
+      const original = allJobs.value.find(j => j.id === job.id);
+      if (!original) return;
+      original.favorited = !original.favorited;
+      if (selectedJob.value && selectedJob.value.id === job.id) {
+        selectedJob.value.favorited = original.favorited;
+      }
+      saveFavorites();
+      showToast(original.favorited ? '🚩 已收藏「'+original.title+'」' : '已取消收藏「'+original.title+'」');
+    }
+
+    // ---- Goals ----
+    const goals = ref([]);
+    const questionnaire = ref([]);
+
+    function setAsGoal(job) {
+      if (goals.value.find(g=>g.jobId===job.id)) { showToast('⚠️ 该职位已是目标'); return; }
+      const newGoal = {
+        id:'g'+Date.now(), jobId:job.id, title:job.title, company:job.company,
+        category:job.category, requiredSkills:[...job.skills], isPrimary:goals.value.length===0,
+        match:job.match,
+      };
+      goals.value.push(newGoal);
+      saveGoalLocal();
+      nextTick(() => { initGoalGrowthPath(newGoal); viewingGoalId.value = newGoal.id; });
+      showJobDetailDialog.value = false;
+      showToast('🎯 「'+job.title+'」已设定为目标！💻');
+    }
+    function setPrimaryGoal(id) {
+      goals.value.forEach(g=>{
+        g.isPrimary = (g.id===id);
+      });
+      saveGoalLocal();
+      viewingGoalId.value = id;
+      showToast('⭐ 主目标已更新 💻');
+    }
+    function removeGoal(id) {
+      delete goalGrowthPaths[id];
+      goals.value = goals.value.filter(g=>g.id!==id);
+      saveGoalLocal();
+      if (viewingGoalId.value === id) {
+        viewingGoalId.value = goals.value.length > 0 ? goals.value[0].id : null;
+      }
+      showToast('已移除目标');
+    }
+    function autoGenerateQuestionnaire() {
+      const favs = favorites.value;
+      if (favs.length===0) { showToast('⚠️ 请先收藏至少1个职位'); return; }
+      questionnaire.value = [
+        {question:'你更偏好哪种工作节奏？',options:['快节奏、高挑战','稳定、可预期','灵活、自主安排'],answer:''},
+        {question:'你对薪资的期望是？',options:['高于市场平均水平即可','行业顶尖水平','更看重成长空间'],answer:''},
+        {question:'你更看重公司的哪些方面？',options:['技术实力与创新','团队氛围与文化','品牌与平台','培训与成长'],answer:''},
+        {question:'你的理想工作地点是？',options:['一线城市（北上广深）','新一线（杭州/成都等）','不限'],answer:''},
+        {question:'你愿意接受的工作强度？',options:['996也可以接受','标准955','灵活弹性'],answer:''},
+      ];
+      showToast('📋 已基于'+favs.length+'个收藏职位生成智能问卷');
+    }
+    function submitQuestionnaire() {
+      const favs = favorites.value;
+      if (favs.length===0) return;
+      const best = favs.reduce((a,b)=>a.match>b.match?a:b);
+      setAsGoal(best);
+      questionnaire.value = [];
+      showToast('🎯 智能匹配完成！「'+best.title+'」是最适合你的职位！');
+    }
+
+    // ---- Growth Path Tree (Per-Goal) ----
+    const goalGrowthPaths = reactive({}); // { goalId: [treeNodes] }
+    const viewingGoalId = ref(null);
+
+    // Template growth paths per category
+    const growthPathTemplates = {
+      '工程': [
+        {id:'gn1',icon:'💻',label:'编程语言',expanded:true,children:[
+          {id:'gs1',name:'Python'},{id:'gs2',name:'JavaScript'},{id:'gs3',name:'TypeScript'},
+          {id:'gs4',name:'Java'},{id:'gs5',name:'Go'},
+        ]},
+        {id:'gn2',icon:'🛠',label:'框架与工具',expanded:true,children:[
+          {id:'gs6',name:'Vue.js/React'},{id:'gs7',name:'Docker/K8s'},{id:'gs8',name:'Git'},
+          {id:'gs9',name:'CI/CD'},{id:'gs10',name:'Linux'},
+        ]},
+        {id:'gn3',icon:'🏗',label:'系统设计',expanded:false,children:[
+          {id:'gs11',name:'微服务架构'},{id:'gs12',name:'数据库设计'},{id:'gs13',name:'API设计'},
+          {id:'gs14',name:'性能优化'},{id:'gs15',name:'系统安全'},
+        ]},
+        {id:'gn4',icon:'🗣',label:'工程软技能',expanded:true,children:[
+          {id:'gs16',name:'沟通表达'},{id:'gs17',name:'团队协作'},{id:'gs18',name:'项目管理'},
+          {id:'gs19',name:'技术写作'},
+        ]},
+      ],
+      'HR': [
+        {id:'hn1',icon:'🔍',label:'招聘能力',expanded:true,children:[
+          {id:'hs1',name:'简历筛选'},{id:'hs2',name:'面试技巧'},{id:'hs3',name:'人才测评'},
+          {id:'hs4',name:'雇主品牌'},
+        ]},
+        {id:'hn2',icon:'👥',label:'员工管理',expanded:true,children:[
+          {id:'hs5',name:'员工关系'},{id:'hs6',name:'绩效管理'},{id:'hs7',name:'薪酬福利'},
+          {id:'hs8',name:'劳动法'},
+        ]},
+        {id:'hn3',icon:'📚',label:'培训发展',expanded:false,children:[
+          {id:'hs9',name:'培训设计'},{id:'hs10',name:'课程开发'},{id:'hs11',name:'人才盘点'},
+          {id:'hs12',name:'组织发展'},
+        ]},
+        {id:'hn4',icon:'🗣',label:'HR软技能',expanded:true,children:[
+          {id:'hs13',name:'沟通表达'},{id:'hs14',name:'数据分析'},{id:'hs15',name:'冲突处理'},
+          {id:'hs16',name:'项目管理'},
+        ]},
+      ],
+      '金融': [
+        {id:'fn1',icon:'📊',label:'分析能力',expanded:true,children:[
+          {id:'fs1',name:'财务分析'},{id:'fs2',name:'估值建模'},{id:'fs3',name:'行业研究'},
+          {id:'fs4',name:'数据分析'},
+        ]},
+        {id:'fn2',icon:'⚙',label:'专业工具',expanded:true,children:[
+          {id:'fs5',name:'Bloomberg'},{id:'fs6',name:'Wind'},{id:'fs7',name:'Excel VBA'},
+          {id:'fs8',name:'Python'},
+        ]},
+        {id:'fn3',icon:'🎓',label:'资格认证',expanded:false,children:[
+          {id:'fs9',name:'CFA'},{id:'fs10',name:'CPA'},{id:'fs11',name:'FRM'},
+          {id:'fs12',name:'基金从业'},
+        ]},
+        {id:'fn4',icon:'🗣',label:'金融软技能',expanded:true,children:[
+          {id:'fs13',name:'报告撰写'},{id:'fs14',name:'沟通表达'},{id:'fs15',name:'商业思维'},
+          {id:'fs16',name:'风控意识'},
+        ]},
+      ],
+      '市场': [
+        {id:'mn1',icon:'📊',label:'营销策划',expanded:true,children:[
+          {id:'ms1',name:'品牌策划'},{id:'ms2',name:'活动策划'},{id:'ms3',name:'内容营销'},
+          {id:'ms4',name:'市场调研'},
+        ]},
+        {id:'mn2',icon:'🌐',label:'数字营销',expanded:true,children:[
+          {id:'ms5',name:'SEO/SEM'},{id:'ms6',name:'社交媒体运营'},{id:'ms7',name:'广告投放'},
+          {id:'ms8',name:'数据分析'},
+        ]},
+        {id:'mn3',icon:'🛠',label:'专业工具',expanded:false,children:[
+          {id:'ms9',name:'Google Analytics'},{id:'ms10',name:'Meta Ads'},{id:'ms11',name:'HubSpot'},
+          {id:'ms12',name:'飞书/钉钉'},
+        ]},
+        {id:'mn4',icon:'🗣',label:'营销软技能',expanded:true,children:[
+          {id:'ms13',name:'文案能力'},{id:'ms14',name:'创意能力'},{id:'ms15',name:'沟通表达'},
+          {id:'ms16',name:'项目管理'},
+        ]},
+      ],
+      '设计': [
+        {id:'dn1',icon:'🎨',label:'视觉设计',expanded:true,children:[
+          {id:'ds1',name:'UI设计'},{id:'ds2',name:'平面设计'},{id:'ds3',name:'品牌设计'},
+          {id:'ds4',name:'排版设计'},
+        ]},
+        {id:'dn2',icon:'🔧',label:'设计工具',expanded:true,children:[
+          {id:'ds5',name:'Figma'},{id:'ds6',name:'Sketch'},{id:'ds7',name:'Adobe PS/AI'},
+          {id:'ds8',name:'Blender/C4D'},
+        ]},
+        {id:'dn3',icon:'💡',label:'用户体验',expanded:false,children:[
+          {id:'ds9',name:'UX研究'},{id:'ds10',name:'交互设计'},{id:'ds11',name:'用户测试'},
+          {id:'ds12',name:'信息架构'},
+        ]},
+        {id:'dn4',icon:'🗣',label:'设计软技能',expanded:true,children:[
+          {id:'ds13',name:'审美能力'},{id:'ds14',name:'沟通表达'},{id:'ds15',name:'设计思维'},
+          {id:'ds16',name:'作品集展示'},
+        ]},
+      ],
+      '运营': [
+        {id:'on1',icon:'👥',label:'用户运营',expanded:true,children:[
+          {id:'os1',name:'用户增长'},{id:'os2',name:'社群运营'},{id:'os3',name:'用户分层'},
+          {id:'os4',name:'客户成功'},
+        ]},
+        {id:'on2',icon:'📝',label:'内容运营',expanded:true,children:[
+          {id:'os5',name:'内容策划'},{id:'os6',name:'公众号运营'},{id:'os7',name:'短视频运营'},
+          {id:'os8',name:'直播运营'},
+        ]},
+        {id:'on3',icon:'📊',label:'数据驱动',expanded:false,children:[
+          {id:'os9',name:'数据分析'},{id:'os10',name:'A/B测试'},{id:'os11',name:'转化率优化'},
+          {id:'os12',name:'用户画像'},
+        ]},
+        {id:'on4',icon:'🗣',label:'运营软技能',expanded:true,children:[
+          {id:'os13',name:'执行能力'},{id:'os14',name:'沟通表达'},{id:'os15',name:'项目管理'},
+          {id:'os16',name:'资源协调'},
+        ]},
+      ],
+      '法律': [
+        {id:'ln1',icon:'📜',label:'法律专业',expanded:true,children:[
+          {id:'ls1',name:'合同法'},{id:'ls2',name:'公司法'},{id:'ls3',name:'知识产权'},
+          {id:'ls4',name:'劳动法'},
+        ]},
+        {id:'ln2',icon:'🔍',label:'实务技能',expanded:true,children:[
+          {id:'ls5',name:'法律检索'},{id:'ls6',name:'法律文书'},{id:'ls7',name:'尽职调查'},
+          {id:'ls8',name:'法律英语'},
+        ]},
+        {id:'ln3',icon:'⚖',label:'业务领域',expanded:false,children:[
+          {id:'ls9',name:'商事诉讼'},{id:'ls10',name:'仲裁'},{id:'ls11',name:'合规'},
+          {id:'ls12',name:'IPO/并购'},
+        ]},
+        {id:'ln4',icon:'🗣',label:'法律软技能',expanded:true,children:[
+          {id:'ls13',name:'逻辑思维'},{id:'ls14',name:'沟通表达'},{id:'ls15',name:'客户管理'},
+          {id:'ls16',name:'抗压能力'},
+        ]},
+      ],
+      '产品': [
+        {id:'pn1',icon:'💡',label:'产品设计',expanded:true,children:[
+          {id:'ps1',name:'需求分析'},{id:'ps2',name:'PRD撰写'},{id:'ps3',name:'原型设计'},
+          {id:'ps4',name:'用户调研'},
+        ]},
+        {id:'pn2',icon:'📊',label:'数据分析',expanded:true,children:[
+          {id:'ps5',name:'数据分析'},{id:'ps6',name:'A/B测试'},{id:'ps7',name:'竞品分析'},
+          {id:'ps8',name:'用户增长'},
+        ]},
+        {id:'pn3',icon:'🔧',label:'产品工具',expanded:false,children:[
+          {id:'ps9',name:'Axure/Figma'},{id:'ps10',name:'Jira/禅道'},{id:'ps11',name:'SQL'},
+          {id:'ps12',name:'Google Analytics'},
+        ]},
+        {id:'pn4',icon:'🗣',label:'产品软技能',expanded:true,children:[
+          {id:'ps13',name:'逻辑思维'},{id:'ps14',name:'沟通协调'},{id:'ps15',name:'项目管理'},
+          {id:'ps16',name:'商业思维'},
+        ]},
+      ],
+    };
+
+    // Clone template and mark acquired based on skills
+    function generateGrowthPath(category, acquiredSkillNames = []) {
+      const template = growthPathTemplates[category] || growthPathTemplates['工程'];
+      return template.map(node => ({
+        ...node,
+        children: node.children.map(child => ({
+          ...child,
+          acquired: acquiredSkillNames.some(s => s.toLowerCase().includes(child.name.toLowerCase()) || child.name.toLowerCase().includes(s.toLowerCase())),
+          learning: !acquiredSkillNames.some(s => s.toLowerCase().includes(child.name.toLowerCase()) || child.name.toLowerCase().includes(s.toLowerCase())),
+        }))
+      }));
+    }
+
+    // Initialize or refresh growth path for a goal
+    function initGoalGrowthPath(goal) {
+      if (!goal) return;
+      // Collect acquired skills from all CVs matching this goal's category
+      const matchingCVs = cvLibrary.value.filter(cv => cv.target === goal.category);
+      const allCVSkills = new Set();
+      matchingCVs.forEach(cv => cv.tags.forEach(t => allCVSkills.add(t)));
+      // Also add from goal's required skills (mark those as learning targets)
+      const acquiredNames = [...allCVSkills];
+      goalGrowthPaths[goal.id] = generateGrowthPath(goal.category, acquiredNames);
+    }
+
+    // Refresh growth path when CV is saved/updated
+    function refreshGoalGrowthPaths() {
+      goals.value.forEach(g => initGoalGrowthPath(g));
+    }
+
+    const activeGoalGrowthPath = computed(() => {
+      const targetId = viewingGoalId.value || (goals.value.length > 0 ? goals.value.find(g => g.isPrimary)?.id || goals.value[0].id : null);
+      if (!targetId || !goalGrowthPaths[targetId]) return null;
+      return goalGrowthPaths[targetId];
+    });
+
+    const viewingGoal = computed(() => {
+      const targetId = viewingGoalId.value || (goals.value.length > 0 ? goals.value.find(g => g.isPrimary)?.id || goals.value[0].id : null);
+      return goals.value.find(g => g.id === targetId) || null;
+    });
+
+    const activeGoalAllSkills = computed(() => {
+      if (!activeGoalGrowthPath.value) return [];
+      let s = [];
+      activeGoalGrowthPath.value.forEach(n => n.children.forEach(c => s.push(c)));
+      return s;
+    });
+    const activeGoalAcquired = computed(() => activeGoalAllSkills.value.filter(s => s.acquired).length);
+    const activeGoalTotal = computed(() => activeGoalAllSkills.value.length);
+
+    // Watch goals to auto-initialize paths
+    watch(() => goals.value.length, () => {
+      goals.value.forEach(g => {
+        if (!goalGrowthPaths[g.id]) initGoalGrowthPath(g);
+      });
+      // Set viewing goal to primary
+      const primary = goals.value.find(g => g.isPrimary);
+      if (primary) viewingGoalId.value = primary.id;
+    }, { immediate: false });
+
+    function toggleGoalSkill(skill) {
+      skill.acquired = !skill.acquired;
+      skill.learning = !skill.acquired;
+      // Sync growth path
+      if (viewingGoalId.value) {
+        saveGoalLocal();
+      }
+      showToast(skill.acquired ? '✅ 「'+skill.name+'」已标记为掌握' : '📖 「'+skill.name+'」已标记为学习中');
+    }
+
+    // ---- Keywords ----
+    const keywordCategories = [
+      {name:'工程/技术',icon:'💻',keywords:['Python','Java','JavaScript','React','Vue.js','Docker','Kubernetes','微服务','机器学习','Git','AWS','TypeScript','Node.js','Go','Rust']},
+      {name:'HR/人力',icon:'👥',keywords:['招聘','培训','绩效','薪酬','员工关系','HRBP','组织发展','人才测评','雇主品牌','HRIS','劳动法','入职','离职','校招']},
+      {name:'金融/财经',icon:'💰',keywords:['财务分析','估值','CFA','风险管理','审计','投行','量化','行研','Bloomberg','CPA','FRM','基金','证券','保险']},
+      {name:'市场/营销',icon:'📣',keywords:['品牌策划','广告投放','SEO','SEM','社交媒体','内容营销','PR','活动策划','私域运营','市场调研','KOL营销','营销自动化']},
+      {name:'设计/创意',icon:'🎨',keywords:['Figma','Sketch','UI设计','UX设计','平面设计','品牌设计','插画','动效设计','Blender','3D建模','After Effects','C4D']},
+      {name:'运营',icon:'📦',keywords:['用户运营','内容运营','社群运营','电商运营','数据分析','活动策划','A/B测试','用户增长','客户成功','SaaS运营','转化率优化']},
+      {name:'法律',icon:'⚖️',keywords:['合同法','公司法','知识产权','诉讼','仲裁','法律检索','合规','尽职调查','IPO','并购','法律英语','数据合规']},
+      {name:'产品',icon:'📱',keywords:['需求分析','PRD','用户调研','原型设计','项目管理','数据分析','竞品分析','敏捷开发','用户增长','商业化','A/B测试','MVP']},
+    ];
+    const blockedKeywords = ref([]);
+    const hiddenKeywordCategories = ref(new Set());
+    const expandedKeywordCategories = ref(new Set(keywordCategories.map((_,i)=>i))); // all expanded by default
+    function getCategoryTheme(cat) {
+      const themeMap = {
+        '工程':'primary','HR':'warning','金融':'success','市场':'danger',
+        '设计':'primary','运营':'warning','法律':'success','产品':'danger',
+      };
+      return themeMap[cat] || 'primary';
+    }
+    function getCategoryTechHint(cat) {
+      const hintMap = {
+        '工程':'React/Vue.js/TypeScript/Git',
+        'HR':'招聘/培训/绩效/HRIS',
+        '金融':'财务分析/估值/行业研究/量化',
+        '市场':'品牌策划/社交媒体/广告投放/SEO',
+        '设计':'Figma/UI设计/用户体验/设计系统',
+        '运营':'用户运营/数据分析/活动策划/增长',
+        '法律':'合同法/法律检索/合规/尽调',
+        '产品':'需求分析/原型设计/用户调研/数据分析',
+      };
+      return hintMap[cat] || '数据分析/沟通/项目管理';
+    }
+    function toggleBlockKeyword(kw) {
+      const idx = blockedKeywords.value.indexOf(kw);
+      if (idx>=0) blockedKeywords.value.splice(idx,1);
+      else blockedKeywords.value.push(kw);
+    }
+    function toggleHideKeywordCategory(idx) {
+      const s = new Set(hiddenKeywordCategories.value);
+      if (s.has(idx)) s.delete(idx); else s.add(idx);
+      hiddenKeywordCategories.value = s;
+    }
+    function toggleExpandKeywordCategory(idx) {
+      const s = new Set(expandedKeywordCategories.value);
+      if (s.has(idx)) s.delete(idx); else s.add(idx);
+      expandedKeywordCategories.value = s;
+    }
+    function isCategoryHidden(idx) { return hiddenKeywordCategories.value.has(idx); }
+    function isCategoryExpanded(idx) { return expandedKeywordCategories.value.has(idx); }
+    const hiddenCategoryLabels = computed(() => {
+      const labels = [];
+      hiddenKeywordCategories.value.forEach(idx => {
+        const cat = keywordCategories[idx];
+        if (cat) labels.push(cat.name);
+      });
+      return labels;
+    });
+
+    // ---- Results (dynamic, computed from real user data) ----
+    const animateCharts = ref(false);
+
+    // --- Derived data sources ---
+    const categoryList = [
+      {key:'工程',name:'工程/技术',icon:'💻',color:'blue'},
+      {key:'HR',name:'HR/人力资源',icon:'👥',color:'purple'},
+      {key:'金融',name:'金融/财经',icon:'💰',color:'green'},
+      {key:'市场',name:'市场/营销',icon:'📣',color:'orange'},
+      {key:'设计',name:'设计/创意',icon:'🎨',color:'blue'},
+      {key:'运营',name:'运营',icon:'📦',color:'purple'},
+      {key:'法律',name:'法律',icon:'⚖️',color:'green'},
+      {key:'产品',name:'产品',icon:'📱',color:'orange'},
+    ];
+
+    // Goal skill acquisition progress (0-100)
+    function goalSkillProgress(goal) {
+      const path = goalGrowthPaths[goal.id];
+      if (!path) return 0;
+      let total = 0, acquired = 0;
+      path.forEach(n => n.children.forEach(c => { total++; if (c.acquired) acquired++; }));
+      return total > 0 ? Math.round(acquired / total * 100) : 0;
+    }
+
+    // All goals' average skill progress
+    const avgGoalProgress = computed(() => {
+      if (goals.value.length === 0) return 0;
+      return Math.round(goals.value.reduce((s, g) => s + goalSkillProgress(g), 0) / goals.value.length);
+    });
+
+    // Average match score across all goals
+    const avgMatchScore = computed(() => {
+      if (goals.value.length === 0) return 0;
+      return Math.round(goals.value.reduce((s, g) => s + (g.match || 0), 0) / goals.value.length);
+    });
+
+    // --- 4 stat card values ---
+    // 平台使用率 = CV + 目标 + 收藏 的完备程度
+    const usageRate = computed(() => {
+      let score = 0;
+      if (cvLibrary.value.length > 0) score += 40;
+      if (cvLibrary.value.length > 1) score += 10;
+      if (goals.value.length > 0) score += 30;
+      if (goals.value.length > 1) score += 10;
+      const favCount = allJobs.value.filter(j => j.favorited).length;
+      if (favCount > 0) score += 10;
+      return Math.min(score, 100);
+    });
+
+    // 目标达成率 = 所有目标的技能平均掌握进度
+    const goalAchievement = computed(() => avgGoalProgress.value);
+
+    // 匹配精准度 = 所有目标匹配分的平均值
+    const matchAccuracy = computed(() => avgMatchScore.value);
+
+    // 面试邀请率 = 目标进度 × 匹配度 / 100（模拟真实关联）
+    const interviewRate = computed(() => {
+      if (goals.value.length === 0) return 0;
+      return Math.round(avgGoalProgress.value * avgMatchScore.value / 100);
+    });
+
+    // --- Category performance (from goals + CVs + favorites per category) ---
+    const categoryPerformance = computed(() => {
+      // Count goals, CVs, and favorites per category
+      const catScore = {};
+      categoryList.forEach(c => { catScore[c.key] = { goals:0, cvs:0, favs:0 }; });
+      goals.value.forEach(g => { if (catScore[g.category]) catScore[g.category].goals++; });
+      cvLibrary.value.forEach(cv => { if (catScore[cv.target]) catScore[cv.target].cvs++; });
+      allJobs.value.filter(j => j.favorited).forEach(j => { if (catScore[j.category]) catScore[j.category].favs++; });
+
+      return categoryList.map(c => {
+        const cs = catScore[c.key];
+        // Score: goals 50%, cvs 30%, favs 20%. Max per type: 2 goals, 3 cvs, 5 favs = 50+30+20=100
+        const gs = Math.min(cs.goals, 2) * 25;
+        const vs = Math.min(cs.cvs, 3) * 10;
+        const fs = Math.min(cs.favs, 5) * 4;
+        return {
+          name: c.name, icon: c.icon, color: c.color,
+          value: Math.round(gs + vs + fs),
+        };
+      });
+    });
+
+    // --- Skill radar (aggregated from all goals' growth path groups) ---
+    const skillRadar = computed(() => {
+      if (goals.value.length === 0) {
+        return categoryList.slice(0, 6).map((c, i) => ({
+          name: c.name.replace(/\/.+/, '技能'), icon: c.icon,
+          current: 0, target: 100,
+          stroke: ['var(--primary)','var(--purple)','var(--success)','var(--warning)','var(--purple)','var(--primary)'][i],
+          gradient: ['linear-gradient(90deg,var(--primary),#4D8BF7)','linear-gradient(90deg,var(--purple),#B388FF)','linear-gradient(90deg,var(--success),#4DD4A0)','linear-gradient(90deg,var(--warning),#FFB74D)','linear-gradient(90deg,var(--purple),#B388FF)','linear-gradient(90deg,var(--primary),#4D8BF7)'][i],
+        }));
+      }
+      // Aggregate by growth path node groups across all goals
+      const groupMap = {};
+      goals.value.forEach(g => {
+        const path = goalGrowthPaths[g.id];
+        if (!path) return;
+        path.forEach(n => {
+          if (!groupMap[n.label]) groupMap[n.label] = { total:0, acquired:0, icon:n.icon || '📌' };
+          groupMap[n.label].icon = n.icon || '📌';
+          n.children.forEach(c => { groupMap[n.label].total++; if (c.acquired) groupMap[n.label].acquired++; });
+        });
+      });
+      const groups = Object.entries(groupMap).slice(0, 6);
+      if (groups.length === 0) {
+        return [{name:'暂无数据',icon:'📌',current:0,target:100,stroke:'var(--text-secondary)',gradient:'linear-gradient(90deg,#aaa,#ccc)'}];
+      }
+      const colors = ['var(--primary)','var(--purple)','var(--success)','var(--warning)','var(--purple)','var(--primary)'];
+      const grads = ['linear-gradient(90deg,var(--primary),#4D8BF7)','linear-gradient(90deg,var(--purple),#B388FF)','linear-gradient(90deg,var(--success),#4DD4A0)','linear-gradient(90deg,var(--warning),#FFB74D)','linear-gradient(90deg,var(--purple),#B388FF)','linear-gradient(90deg,var(--primary),#4D8BF7)'];
+      return groups.map(([label, data], i) => ({
+        name: label, icon: data.icon,
+        current: data.acquired, target: data.total,
+        stroke: colors[i] || colors[0],
+        gradient: grads[i] || grads[0],
+      }));
+    });
+
+    // --- Circle progress overview ---
+    const circleProgressData = computed(() => [
+      {label:'综合技能',value:Math.round(skillRadar.value.reduce((s,sk)=>s+(sk.target>0?sk.current/sk.target*100:0),0)/Math.max(skillRadar.value.length,1)),desc:'平均掌握度',stroke:'var(--primary)'},
+      {label:'职位匹配',value:matchAccuracy.value,desc:'平均匹配度',stroke:'var(--purple)'},
+      {label:'目标推进',value:goalAchievement.value,desc:'达成进度',stroke:'var(--success)'},
+    ]);
+
+    // --- Animated display refs ---
+    const displayUsageRate = ref(0);
+    const displayGoalAchieve = ref(0);
+    const displayMatchAccuracy = ref(0);
+    const displayInterviewRate = ref(0);
+
+    function animateCounter(target, displayRef, duration = 1200) {
+      let animId;
+      if (displayRef._animId) cancelAnimationFrame(displayRef._animId);
+      const start = performance.now();
+      function step(ts) {
+        const elapsed = ts - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+        displayRef.value = Math.round(target * eased);
+        if (progress < 1) { displayRef._animId = requestAnimationFrame(step); }
+      }
+      displayRef._animId = requestAnimationFrame(step);
+    }
+
+    function triggerChartAnimation() {
+      animateCharts.value = false;
+      setTimeout(() => {
+        animateCharts.value = true;
+        // Snapshot current real values and animate
+        animateCounter(usageRate.value, displayUsageRate);
+        animateCounter(goalAchievement.value, displayGoalAchieve);
+        animateCounter(matchAccuracy.value, displayMatchAccuracy);
+        animateCounter(interviewRate.value, displayInterviewRate, 1500);
+      }, 100);
+    }
+
+    // --- Stat card trend & description (computed from real data) ---
+    function trendClass(v) { return v >= 70 ? 'up' : v >= 30 ? 'stable' : 'down'; }
+    function trendText(v) { return v >= 70 ? '↑ 表现优异' : v >= 30 ? '→ 持续积累中' : '↓ 待开始'; }
+
+    const usageRateDesc = computed(() => {
+      const c = cvLibrary.value.length, g = goals.value.length, f = allJobs.value.filter(j => j.favorited).length;
+      if (c+g+f===0) return '尚无任何数据';
+      return `CV·${c} / 目标·${g} / 收藏·${f}`;
+    });
+    const usageRateTrend = computed(() => trendClass(usageRate.value));
+    const usageRateTrendText = computed(() => trendText(usageRate.value));
+
+    const goalAchieveDesc = computed(() => {
+      if (goals.value.length === 0) return '暂无目标设定';
+      let totalSkills = 0, acquired = 0;
+      goals.value.forEach(g => {
+        const path = goalGrowthPaths[g.id];
+        if (path) path.forEach(n => n.children.forEach(c => { totalSkills++; if (c.acquired) acquired++; }));
+      });
+      return `已掌握 ${acquired} / 共 ${totalSkills} 项技能`;
+    });
+    const goalAchieveTrend = computed(() => trendClass(goalAchievement.value));
+    const goalAchieveTrendText = computed(() => trendText(goalAchievement.value));
+
+    const matchAccuracyDesc = computed(() => {
+      if (goals.value.length === 0) return '暂无目标可匹配';
+      return `${goals.value.length} 个目标 · 均分 ${avgMatchScore.value}`;
+    });
+    const matchAccuracyTrend = computed(() => trendClass(matchAccuracy.value));
+    const matchAccuracyTrendText = computed(() => trendText(matchAccuracy.value));
+
+    const interviewRateDesc = computed(() => {
+      if (goals.value.length === 0) return '暂无投递数据';
+      const lv = user.level;
+      return `等级 Lv.${lv} · 目标进度×匹配`;
+    });
+    const interviewRateTrend = computed(() => trendClass(interviewRate.value));
+    const interviewRateTrendText = computed(() => trendText(interviewRate.value));
+
+    // ---- CV Tag Presets ----
+    const presetTags = ['Python','Java','React','Vue.js','TypeScript','Docker','Git','SQL','招聘','培训','绩效','财务分析','估值','CFA','CPA','Figma','品牌策划','用户运营','需求分析','法律检索','实习','应届','项目经验'];
+    function addPresetTag(tag) {
+      if (!editingCVTags.value.includes(tag)) {
+        editingCVTags.value.push(tag);
+      }
+    }
+
+    // ---- Init ----
+    onMounted(()=>{
+      // Auto-check badges on startup
+      nextTick(() => checkBadges());
+    });
+
+    // Watch results tab to trigger chart animation
+    watch(activeCenterTab, (v) => {
+      if (v === 'results') {
+        nextTick(() => triggerChartAnimation());
+      }
+    });
+
+    // Auto-detect badges when relevant data changes
+    watch([cvLibrary, favorites, goals], () => { nextTick(() => checkBadges()); }, { deep: true });
+    // Check badges on login
+    watch(isLoggedIn, (v) => { if (v) nextTick(() => checkBadges()); });
+    // Populate edit fields when account dialog opens
+    watch(showAccountDialog, (v) => {
+      if (v && isLoggedIn.value) {
+        editNickname.value = user.name;
+      }
+    });
+
+    return {
+      mainTabs,currentTab,centerTabs,activeCenterTab,
+      user,isLoggedIn,userBadges,showAccountDialog,showBadgeExam,examBadge,
+      attemptBadgeExam,confirmBadgeExam,checkBadges,
+      showLoginDialog,loginMode,loginUsername,loginPassword,loginPasswordConfirm,showPwd,rememberMe,
+      loginLoading,loginError,loginSuccess,loginUsernameError,loginFieldStatus,pwdStrength,
+      resetLoginForm,validateUsername,checkPwdStrength,handleLogin,logout,
+      editNickname,saveProfile,
+      certifications,showCertDialog,certTargetGoal,isGrowthPathComplete,attemptCertCheck,confirmCertCheck,
+      toast,showToast,
+      cvInputMode,cvForm,eduOptions,compiledCVContent,showCVPreview,fileInput,categoryOptions,
+      generateCV,previewCV,downloadCV,triggerUpload,handleFileUpload,
+      addEducationEntry,removeEducationEntry,
+      cvLibrary,libraryFilter,librarySearch,filteredCVs,
+      showTagEdit,editingCV,editingCVTags,editCVTags,saveCVTags,deleteCV,saveCV,
+      presetTags,addPresetTag,
+      optimizingCV,optimizationInput,optimizationHistory,optimizationMemo,optimizedDocument,
+      showOptimizedPreview,showWebsiteUpload,websiteUrl,websiteNotes,showSupplement,supplementText,
+      optimizeChatRef,activeGoalForOptimize,
+      startOptimizeCV,closeOptimization,sendOptimizeChat,
+      optimizeShowDoc,optimizeSuggest,optimizeUploadSite,confirmWebsiteUpload,
+      optimizeSupplement,confirmSupplement,optimizeGenerate,
+      previewOptimizedDoc,downloadOptimizedDoc,saveOptimizedDoc,
+      activeCVForSearchId,onCVForSearchChange,activeCVForSearch,searchCategory,searchKeyword,sortBy,allJobs,userSkills,filteredJobs,
+      useCVForSearch,searchJobs,
+      showJobDetailDialog,selectedJob,showJobDetail,
+      favorites,toggleFavorite,
+      goals,questionnaire,
+      setAsGoal,setPrimaryGoal,removeGoal,autoGenerateQuestionnaire,submitQuestionnaire,
+      goalGrowthPaths,viewingGoalId,viewingGoal,activeGoalGrowthPath,activeGoalAcquired,activeGoalTotal,toggleGoalSkill,
+      getCategoryTheme,keywordCategories,blockedKeywords,toggleBlockKeyword,
+      hiddenKeywordCategories,expandedKeywordCategories,
+      toggleHideKeywordCategory,toggleExpandKeywordCategory,isCategoryHidden,isCategoryExpanded,hiddenCategoryLabels,
+      categoryPerformance,skillRadar,
+      animateCharts,displayUsageRate,displayGoalAchieve,displayMatchAccuracy,displayInterviewRate,circleProgressData,
+      usageRateDesc,usageRateTrend,usageRateTrendText,goalAchieveDesc,goalAchieveTrend,goalAchieveTrendText,
+      matchAccuracyDesc,matchAccuracyTrend,matchAccuracyTrendText,interviewRateDesc,interviewRateTrend,interviewRateTrendText,
+    };
+  }
+});
+
+app.use(TDesign);
+app.mount('#app');
+</script>
+</body>
+</html>
